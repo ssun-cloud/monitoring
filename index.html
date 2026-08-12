@@ -1121,7 +1121,7 @@
 const FALLBACK_MONITOR_PIN  = '';   // 서버 확인 실패 시 열지 않음
 const FALLBACK_MANAGER_PIN  = '';   // 서버 확인 실패 시 열지 않음
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-08-01.1';
+const APP_VERSION = '2026-08-12.1';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -3255,7 +3255,7 @@ function recordCard(r, idx) {
   } else {
     const ratings = [
       r.r2 ? `경사로 ${r.r2}` : '',
-      r.r4 ? `안내판 ${r.r4}` : '',
+      r.r4 ? `실내이동 ${r.r4}` : '',
       r.r1 ? `점자메뉴판 ${r.r1}` : '',
       r.r3 ? `화장실 ${r.r3}` : ''
     ].filter(Boolean).join(' · ');
@@ -3583,7 +3583,7 @@ function renderEditForm(r) {
         <input type="text" id="ef_personal_name" value="${editIsPersonal ? (r.recorder || r.author || r.team_members || '') : ''}" placeholder="예) 홍길동" aria-label="확인한 사람 이름" />
       </div>
       <div class="field"><label class="field-label" for="ef_r2">경사로</label><select id="ef_r2" aria-label="경사로 평가">${ratingOptions('r2',r.r2)}</select></div>
-      <div class="field"><label class="field-label" for="ef_r4">안내판</label><select id="ef_r4" aria-label="안내판 평가">${ratingOptions('r4',r.r4)}</select></div>
+      <div class="field"><label class="field-label" for="ef_r4">실내이동</label><select id="ef_r4" aria-label="실내 이동 및 이용 편의 평가">${ratingOptions('r4',r.r4)}</select></div>
       <div class="field"><label class="field-label" for="ef_r1">점자메뉴판</label><select id="ef_r1" aria-label="점자메뉴판 평가">${ratingOptions('r1',r.r1)}</select></div>
       <div class="field"><label class="field-label" for="ef_r3">화장실</label><select id="ef_r3" aria-label="화장실 평가">${ratingOptions('r3',r.r3)}</select></div>
       <div class="field"><label class="field-label" for="ef_action">최종 판단<span class="opt">(모니터링단 기록)</span></label>
@@ -4198,7 +4198,7 @@ async function fetchPrintPhotos(recordId) {
 function ratingSummaryForPrint(r) {
   return [
     r.r2 ? '경사로: ' + r.r2 : '',
-    r.r4 ? '안내판: ' + r.r4 : '',
+    r.r4 ? '실내이동: ' + r.r4 : '',
     r.r1 ? '점자메뉴판: ' + r.r1 : '',
     r.r3 ? '화장실: ' + r.r3 : ''
   ].filter(Boolean).join('\n');
@@ -4331,7 +4331,7 @@ function downloadMonitoringExcel() {
         '점검자': r.recorder || r.author || r.team_members || '',
         '상태': r.action || '',
         '경사로': r.r2 || r.r_ramp || '',
-        '안내판': r.r4 || r.r_signage || '',
+        '실내이동': r.r4 || r.r_signage || '',
         '점자메뉴판': r.r1 || r.r_braille || '',
         '화장실': r.r3 || r.r_toilet || '',
         '방문 목적 및 추가확인': r.extras || r.extra_notes || '',
@@ -5201,7 +5201,7 @@ function mapRecordExtraHtml(rec) {
   if (rec.type === 'monitor') {
     const ratings = [
       rec.r2 ? '경사로 ' + rec.r2 : '',
-      rec.r4 ? '안내판 ' + rec.r4 : '',
+      rec.r4 ? '실내이동 ' + rec.r4 : '',
       rec.r1 ? '점자메뉴판 ' + rec.r1 : '',
       rec.r3 ? '화장실 ' + rec.r3 : ''
     ].filter(Boolean).join(' · ');
