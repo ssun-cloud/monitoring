@@ -1121,7 +1121,7 @@
 const FALLBACK_MONITOR_PIN  = '';   // 서버 확인 실패 시 열지 않음
 const FALLBACK_MANAGER_PIN  = '';   // 서버 확인 실패 시 열지 않음
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-08-12.1';
+const APP_VERSION = '2026-08-13.1';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1983,8 +1983,8 @@ function updateActivityKind() {
   var kind = kindEl ? kindEl.value : 'team';
   var teamField = document.getElementById('m_team_field');
   var personalField = document.getElementById('m_personal_field');
-  if (teamField) teamField.style.display = kind === 'personal' ? 'none' : '';
-  if (personalField) personalField.style.display = kind === 'personal' ? 'block' : '';
+  if (teamField) teamField.style.display = kind === 'personal' ? 'none' : 'block';
+  if (personalField) personalField.style.display = kind === 'personal' ? 'block' : 'none';
 }
 
 function updateEditActivityKind() {
@@ -1992,8 +1992,8 @@ function updateEditActivityKind() {
   var kind = kindEl ? kindEl.value : 'team';
   var teamField = document.getElementById('ef_team_field');
   var personalField = document.getElementById('ef_personal_field');
-  if (teamField) teamField.style.display = kind === 'personal' ? 'none' : '';
-  if (personalField) personalField.style.display = kind === 'personal' ? 'block' : '';
+  if (teamField) teamField.style.display = kind === 'personal' ? 'none' : 'block';
+  if (personalField) personalField.style.display = kind === 'personal' ? 'block' : 'none';
 }
 
 function updateMonitorTeamMembers() {
