@@ -921,7 +921,7 @@
   </div><!-- /sub-check -->
 
   <div id="sub-journal" style="display:none">
-    <div class="notice">그날 방문한 상점과 체크리스트가 자동으로 불러와져요. 활동 내용을 작성하고 제출하세요.</div>
+    <div class="notice">그날 방문한 상점과 체크리스트가 자동으로 불러와져요. 활동 내용을 작성하고 제출하세요. 일지를 제출한 뒤에 체크리스트를 추가해도, 같은 활동일·같은 팀이면 일지에 자동으로 함께 표시돼요.</div>
     <div class="card">
       <div class="card-title">활동 기본 정보</div>
       <div class="field">
@@ -1121,7 +1121,7 @@
 const FALLBACK_MONITOR_PIN  = '';   // 서버 확인 실패 시 열지 않음
 const FALLBACK_MANAGER_PIN  = '';   // 서버 확인 실패 시 열지 않음
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-08-13.1';
+const APP_VERSION = '2026-08-18.2';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -2446,7 +2446,7 @@ function renderJournalList() {
       + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + (j.date||'') + (j.time?' '+j.time:'') + '</span>'
       + '<span class="journal-item-team"><span aria-hidden="true">👥</span> ' + (j.team||'') + (j.author?' ('+j.author+')':'') + '</span>'
       + '</div>'
-      + '<div class="journal-item-stores"><span aria-hidden="true">🏪</span> ' + (j.stores||'상점 정보 없음') + '</div>'
+      + '<div class="journal-item-stores"><span aria-hidden="true">🏪</span> ' + escapeHtml(getJournalStoreListText(j) || '상점 정보 없음') + '</div>'
       + (j.memo ? '<div class="journal-item-memo"><span aria-hidden="true">💬</span> ' + j.memo + '</div>' : '')
       + '</div>';
   }).join('');
@@ -3676,9 +3676,10 @@ function renderJournalEditForm(journal) {
     <div class="field"><label class="field-label" for="jf_time">활동 시간</label><input type="text" id="jf_time" value="${journal.time || ''}" placeholder="예) 14:00~16:00" /></div>
     <div class="field"><label class="field-label" for="jf_team">활동 팀</label><input type="text" id="jf_team" value="${journal.team || ''}" /></div>
     <div class="field"><label class="field-label" for="jf_author">팀원</label><input type="text" id="jf_author" value="${journal.author || ''}" /></div>
-    <div class="field"><label class="field-label" for="jf_stores">방문 상점</label><textarea id="jf_stores" style="min-height:72px">${journal.stores || ''}</textarea></div>
+    <div class="field"><label class="field-label" for="jf_stores">방문 상점</label><textarea id="jf_stores" style="min-height:72px">${getJournalStoreListText(journal) || journal.stores || ''}</textarea></div>
     <div class="field"><label class="field-label" for="jf_memo">활동 내용</label><textarea id="jf_memo" style="min-height:120px">${journal.memo || ''}</textarea></div>
     <p style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-top:8px">
+      방문 상점 칸에는 일지를 쓴 뒤에 추가된 체크리스트 상점명까지 함께 채워져 있어요. 저장하면 그대로 기록에 반영돼요.<br />
       같은 날짜·같은 팀으로 묶인 일지가 여러 개라면, 이 내용이 묶인 일지 전체에 반영돼요.
     </p>
   `;
@@ -4043,19 +4044,48 @@ function splitStoreNames(value) {
     .filter(Boolean);
 }
 
+// 일지에 저장된 방문상점 목록은 "제출한 순간"의 기록이라서,
+// 일지를 쓴 뒤에 올린 체크리스트가 빠질 수 있어요.
+// 그래서 저장된 상점명뿐 아니라 "같은 날짜 + 같은 팀" 조건으로도 함께 찾습니다.
 function getRelatedRecordsForJournal(journal) {
   var date = getJournalPrintDate(journal);
   var stores = splitStoreNames(journal.stores);
   var storeKeys = stores.map(normalizePrintText).filter(Boolean);
+  var teamKey = normalizePrintText(journal.team || journal.team_name || '');
+  var memberKeys = splitStoreNames(journal.author || journal.team_members || journal.members || '')
+    .map(normalizePrintText).filter(Boolean);
   return getRecords().filter(function(r) {
     if (!typeMatches(r, 'monitor')) return false;
     if (date && getRecordPrintDate(r) !== date) return false;
+    if ((r.team_name || '') === '개인 수시 확인') return false; // 개인 확인 기록은 일지에서 제외
+    var recordTeamKey = normalizePrintText(r.team_name || '');
+    // 1) 같은 날짜·같은 팀이면 일지 제출 뒤에 올린 체크리스트도 자동으로 연결
+    if (teamKey && recordTeamKey && recordTeamKey === teamKey) return true;
+    // 2) 팀 이름이 비어 있는 기록은 팀원 이름으로 확인
+    if (!recordTeamKey && memberKeys.length) {
+      var whoKey = normalizePrintText(r.team_members || r.author || r.recorder || '');
+      if (whoKey && memberKeys.some(function(m) { return whoKey.indexOf(m) >= 0; })) return true;
+    }
+    // 3) 일지에 직접 적어 둔 상점명과 이름이 맞는 기록
     if (!storeKeys.length) return false;
     var recordName = normalizePrintText(r.name || r.place || r.place_name || '');
+    if (!recordName) return false;
     return storeKeys.some(function(key) {
       return key && (recordName.indexOf(key) >= 0 || key.indexOf(recordName) >= 0);
     });
   });
+}
+
+// 일지에 저장된 방문상점 + 나중에 추가된 체크리스트 상점명을 합쳐서 보여줍니다.
+// (저장된 값은 그대로 두고, 화면·출력에서만 최신 상태로 합칩니다.)
+function getJournalStoreListText(journal, records) {
+  var names = splitStoreNames(journal.stores);
+  var list = records || getRelatedRecordsForJournal(journal);
+  list.forEach(function(r) {
+    var nm = String(r.name || r.place || r.place_name || '').trim();
+    if (nm) names.push(nm);
+  });
+  return uniqNonEmpty(names).join(', ');
 }
 
 // 쉼표·줄바꿈·슬래시로만 나눕니다.
@@ -4158,14 +4188,16 @@ function renderSettingsJournalPrints() {
     return;
   }
   el.innerHTML = journals.map(function(j) {
-    var relatedCount = getRelatedRecordsForJournal(j).length;
+    var relatedRecords = getRelatedRecordsForJournal(j);
+    var relatedCount = relatedRecords.length;
+    var storeText = getJournalStoreListText(j, relatedRecords);
     return '<div class="journal-item" role="listitem">'
       + '<div class="journal-item-header">'
       + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + escapeHtml(formatPrintDate(j.date || j.activity_date || '')) + (j.time ? ' ' + escapeHtml(j.time) : '') + '</span>'
       + '<span class="journal-item-team">체크리스트 ' + relatedCount + '건</span>'
       + '</div>'
       + '<div class="journal-item-stores"><span aria-hidden="true">👥</span> ' + escapeHtml(j.team || '팀 정보 없음') + (j.author ? ' · ' + escapeHtml(j.author) : '') + '</div>'
-      + (j.stores ? '<div class="journal-item-memo"><span aria-hidden="true">🏪</span> ' + escapeHtml(j.stores) + '</div>' : '')
+      + (storeText ? '<div class="journal-item-memo"><span aria-hidden="true">🏪</span> ' + escapeHtml(storeText) + '</div>' : '')
       + (j.memo ? '<div class="journal-item-memo"><span aria-hidden="true">💬</span> ' + escapeHtml(String(j.memo).slice(0, 120)) + (String(j.memo).length > 120 ? '…' : '') + '</div>' : '')
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
       + '<button type="button" class="sec-btn journal-edit-btn" data-journal-index="' + j.__journalIndex + '" style="margin:0;font-size:12px;padding:8px 10px"><span aria-hidden="true">✏️</span> 일지 수정</button>'
@@ -4431,7 +4463,7 @@ async function openPrintJournalReport(journalIndex) {
   }
 
   var today = new Date().toLocaleDateString('ko-KR');
-  var recordsHtml = recordBlocks.length ? recordBlocks.join('') : '<div class="empty">이 활동일지의 방문상점명과 연결되는 체크리스트 기록이 없어요.</div>';
+  var recordsHtml = recordBlocks.length ? recordBlocks.join('') : '<div class="empty">이 활동일지의 활동일·팀과 연결되는 체크리스트 기록이 없어요.</div>';
   var doc = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>활동일지 인쇄</title><style>' + printStylesForReport() + '</style></head><body><div class="page">'
     + '<div class="top"><div><div class="title">열린 마을 만들기 활동일지</div><div class="subtitle">활동일 ' + escapeHtml(formatPrintDate(date)) + ' · ' + escapeHtml(journal.team || '') + ' · 출력일 ' + escapeHtml(today) + '</div></div><div class="print-actions"><button class="primary" onclick="window.print()">인쇄 / PDF 저장</button><button class="secondary" onclick="window.close()">닫기</button></div></div>'
     + '<table><tbody>'
@@ -4439,7 +4471,7 @@ async function openPrintJournalReport(journalIndex) {
     + '<tr><th>활동시간</th><td>' + escapeHtml(journal.time || '') + '</td></tr>'
     + '<tr><th>팀</th><td>' + escapeHtml(journal.team || '') + '</td></tr>'
     + '<tr><th>팀원</th><td>' + escapeHtml(journal.author || '') + '</td></tr>'
-    + '<tr><th>방문상점</th><td>' + escapeHtml(journal.stores || '') + '</td></tr>'
+    + '<tr><th>방문상점</th><td>' + escapeHtml(getJournalStoreListText(journal, records) || journal.stores || '') + '</td></tr>'
     + '<tr><th>연결 체크리스트</th><td>' + records.length + '건</td></tr>'
     + '</tbody></table>'
     + '<div class="section-title">활동 내용</div><div class="journal-box"><div class="memo">' + escapeHtml(journal.memo || '작성된 활동 내용이 없어요.') + '</div></div>'
