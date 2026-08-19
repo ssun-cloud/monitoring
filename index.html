@@ -422,6 +422,22 @@
   </div>
 </div>
 
+<!-- 내가 낸 추천 수정 모달 (기기 저장 기반, 담당자 인증 불필요) -->
+<div class="modal-overlay" id="my-rec-edit-modal" role="dialog" aria-modal="true" aria-labelledby="my-rec-edit-title" onclick="closeMyRecEditModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3 id="my-rec-edit-title">내 추천 수정</h3>
+      <button class="modal-close" aria-label="내 추천 수정 창 닫기" onclick="document.getElementById('my-rec-edit-modal').classList.remove('show')">✕</button>
+    </div>
+    <div class="field"><label class="field-label" for="mre_name">상호명</label><input type="text" id="mre_name" aria-label="상호명 수정"></div>
+    <div class="field"><label class="field-label" for="mre_addr">주소</label><input type="text" id="mre_addr" aria-label="주소 수정"></div>
+    <div class="field"><label class="field-label" for="mre_items">좋은 점</label><input type="text" id="mre_items" aria-label="좋은 점 수정"></div>
+    <div class="field"><label class="field-label" for="mre_intro">한 줄 소개</label><input type="text" id="mre_intro" aria-label="한 줄 소개 수정"></div>
+    <button class="submit-btn" id="my-rec-edit-btn" onclick="saveMyRecommendationEdit()">수정 저장</button>
+    <div id="my-rec-edit-toast" class="toast" style="margin-top:10px"></div>
+  </div>
+</div>
+
 <a href="#" class="sr-only" style="position:absolute;left:-9999px;top:0;background:var(--teal);color:white;padding:8px 16px;z-index:9999;border-radius:4px" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'" onclick="skipToContent(event)">본문으로 바로가기</a>
 <header class="app-header">
   <h1><span aria-hidden="true">🌿</span> 열린 마을 만들기</h1>
@@ -644,6 +660,12 @@
     </div>
     <button class="submit-btn" id="recommend-btn" onclick="submitRecommend()">추천 제출하기</button>
     <div id="recommend-toast" class="toast" role="alert" aria-live="polite"></div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-title"><span aria-hidden="true">📱</span> 이 기기로 낸 추천</div>
+      <p style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px">이 폰(브라우저)에서 제출한 추천만 보여요. 다른 기기·다른 브라우저에서는 보이지 않아요.</p>
+      <div id="my-recommend-list"></div>
+    </div>
   </div><!-- /apply-form-recommend -->
 
 </div><!-- /apply section -->
@@ -1271,6 +1293,7 @@ function switchApplyTab(tab) {
   rb.className = 'subtab' + (isApply ? '' : ' on-journal');
   ab.setAttribute('aria-selected', isApply ? 'true' : 'false');
   rb.setAttribute('aria-selected', isApply ? 'false' : 'true');
+  if (!isApply && typeof renderMyRecommendations === 'function') renderMyRecommendations();
   var applyTab = document.querySelector('.tabs .tab:nth-child(2)');
   switchTab('apply', applyTab);
 }
@@ -2480,6 +2503,10 @@ async function submitRecommend() {
   var ts = new Date().toLocaleString('ko-KR');
   setLoading('recommend-btn', true, '추천 제출하기');
 
+  // 이 기기에서 나중에 "내가 낸 추천"을 확인·수정할 때 쓸 열쇠입니다.
+  // 서버(Supabase)의 edit_token 컬럼과 대조해서, 이 값을 아는 사람만 그 기록을 고칠 수 있어요.
+  var editToken = genClientToken();
+
   // ── Supabase insert (recommendations 테이블) ──────────
   const payload = {
     store_name:  name,
@@ -2491,13 +2518,22 @@ async function submitRecommend() {
     recommender: author,
     phone:       phone.trim(),
     intro:       intro.trim(),
-    status:      '추천'
+    status:      '추천',
+    edit_token:  editToken
   };
   console.log('[추천] insert payload:', JSON.stringify(payload));
   console.log('[추천] _supabase 객체 확인:', typeof _supabase);
 
   try {
-    const { error } = await _supabase.from('recommendations').insert([payload]);
+    let { error } = await _supabase.from('recommendations').insert([payload]);
+    // edit_token 컬럼이 아직 DB에 없는 경우(수정 기능 설정 전)에도 추천 자체는 저장되게, 컬럼 없이 한 번 더 시도합니다.
+    if (error && /edit_token/i.test(error.message || '')) {
+      console.warn('[추천] edit_token 컬럼이 아직 없어요. 컬럼 없이 다시 저장합니다:', error.message);
+      var payloadNoToken = Object.assign({}, payload);
+      delete payloadNoToken.edit_token;
+      ({ error } = await _supabase.from('recommendations').insert([payloadNoToken]));
+      if (!error) editToken = null; // 이번 건은 "내가 낸 추천"에서 보이기만 하고 수정은 안 돼요.
+    }
     console.log('[추천] insert 완료 - error:', error);
     if (error) {
       console.error('[추천] 오류 상세 - code:', error.code, '/ message:', error.message, '/ details:', error.details, '/ hint:', error.hint);
@@ -2515,6 +2551,8 @@ async function submitRecommend() {
   // ──────────────────────────────────────────────────────
 
   saveRecord({type:'recommend', name, addr, lat, lng, place_id: placeId, items, recommender:author, action:'추천', timestamp:ts});
+  // 이 기기에 "내가 낸 추천"으로 따로 기억해둡니다. (서버가 아니라 이 브라우저에만 저장돼요)
+  saveMyRecommendation({ edit_token: editToken, name, addr, lat, lng, place_id: placeId, items, intro: intro.trim(), recommender: author, timestamp: ts });
   // 메일 알림 (실패해도 저장 성공 유지)
   sendMailNotify('recommend', { name, addr, items, timestamp: ts });
   showToast('recommend-toast','✅ 추천이 접수되었습니다! 감사해요 😊','success');
@@ -2522,6 +2560,113 @@ async function submitRecommend() {
   ['r_braille','r_ramp','r_toilet','r_staff','r_sign','r_other_chk'].forEach(function(id) { var el=document.getElementById(id); if(el) el.checked=false; });
   document.getElementById('r_other_wrap').style.display = 'none';
   setLoading('recommend-btn', false, '추천 제출하기');
+}
+
+// ── 이 기기로 낸 추천 (localStorage 기반, 로그인 없이 "내가 낸 것"만 구분) ──
+function genClientToken() {
+  if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return 'tok-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+function getMyRecommendations() {
+  try { return JSON.parse(localStorage.getItem('myRecommendations') || '[]'); }
+  catch(e) { return []; }
+}
+function setMyRecommendationsList(list) {
+  localStorage.setItem('myRecommendations', JSON.stringify(list));
+}
+function saveMyRecommendation(rec) {
+  var list = getMyRecommendations();
+  list.unshift(rec);
+  setMyRecommendationsList(list);
+  renderMyRecommendations();
+}
+function renderMyRecommendations() {
+  var el = document.getElementById('my-recommend-list');
+  if (!el) return;
+  var list = getMyRecommendations();
+  if (!list.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:8px 0">아직 이 기기로 낸 추천이 없어요.</div>';
+    return;
+  }
+  el.innerHTML = list.map(function(r, i) {
+    var goods = String(r.items || '').split(', ').filter(Boolean);
+    var canEdit = !!r.edit_token;
+    return '<div style="border-bottom:1px solid var(--border);padding:10px 0">'
+      + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">'
+      + '<div>'
+      + '<div style="font-weight:700;font-size:14px">' + escapeHtml(r.name || '') + '</div>'
+      + (r.addr ? '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">' + escapeHtml(r.addr) + '</div>' : '')
+      + '</div>'
+      + (canEdit
+          ? '<button type="button" class="sec-btn" style="flex-shrink:0;font-size:12px;padding:6px 10px" onclick="openMyRecEditModal(' + i + ')" aria-label="' + escapeHtml(r.name||'') + ' 수정"><span aria-hidden="true">✏️</span> 수정</button>'
+          : '<span style="flex-shrink:0;font-size:11px;color:var(--text-muted)">수정 준비 중</span>')
+      + '</div>'
+      + (goods.length ? '<div style="font-size:12px;color:#1a5c4a;margin-top:6px;background:var(--teal-light);display:inline-block;padding:2px 8px;border-radius:10px">' + escapeHtml(goods.join(' · ')) + '</div>' : '')
+      + '<div style="font-size:11px;color:var(--text-muted);margin-top:4px">' + escapeHtml(r.timestamp || '') + '</div>'
+      + '</div>';
+  }).join('');
+}
+let myRecEditIdx = null;
+function openMyRecEditModal(i) {
+  var list = getMyRecommendations();
+  var r = list[i];
+  if (!r) return;
+  myRecEditIdx = i;
+  document.getElementById('mre_name').value = r.name || '';
+  document.getElementById('mre_addr').value = r.addr || '';
+  document.getElementById('mre_items').value = r.items || '';
+  document.getElementById('mre_intro').value = r.intro || '';
+  document.getElementById('my-rec-edit-toast').textContent = '';
+  document.getElementById('my-rec-edit-modal').classList.add('show');
+}
+function closeMyRecEditModal(e) {
+  if (!e || e.target === document.getElementById('my-rec-edit-modal')) {
+    document.getElementById('my-rec-edit-modal').classList.remove('show');
+  }
+}
+async function saveMyRecommendationEdit() {
+  if (myRecEditIdx === null) return;
+  var list = getMyRecommendations();
+  var r = list[myRecEditIdx];
+  if (!r || !r.edit_token) { showToast('my-rec-edit-toast', '이 기록은 수정 기능이 준비되지 않았어요.', 'error'); return; }
+  var newName = document.getElementById('mre_name').value.trim();
+  var newAddr = document.getElementById('mre_addr').value.trim();
+  var newItems = document.getElementById('mre_items').value.trim();
+  var newIntro = document.getElementById('mre_intro').value.trim();
+  if (!newName) { showToast('my-rec-edit-toast', '상호명을 입력해 주세요.', 'error'); return; }
+  setLoading('my-rec-edit-btn', true, '수정 저장');
+  try {
+    const { data, error } = await _supabase.rpc('update_my_recommendation', {
+      p_edit_token: r.edit_token,
+      p_name: newName,
+      p_addr: newAddr,
+      p_items: newItems,
+      p_intro: newIntro
+    });
+    if (error) {
+      console.error('[내 추천 수정] 오류:', error.message);
+      showToast('my-rec-edit-toast', '⚠️ 수정에 실패했어요: ' + error.message, 'error');
+      setLoading('my-rec-edit-btn', false, '수정 저장');
+      return;
+    }
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      showToast('my-rec-edit-toast', '⚠️ 해당 기록을 찾지 못했어요.', 'error');
+      setLoading('my-rec-edit-btn', false, '수정 저장');
+      return;
+    }
+  } catch(e) {
+    console.error('[내 추천 수정] catch 오류:', e.message);
+    showToast('my-rec-edit-toast', '⚠️ 연결 오류가 발생했어요. 다시 시도해 주세요.', 'error');
+    setLoading('my-rec-edit-btn', false, '수정 저장');
+    return;
+  }
+  r.name = newName; r.addr = newAddr; r.items = newItems; r.intro = newIntro;
+  list[myRecEditIdx] = r;
+  setMyRecommendationsList(list);
+  renderMyRecommendations();
+  showToast('my-rec-edit-toast', '✅ 수정했어요!', 'success');
+  setLoading('my-rec-edit-btn', false, '수정 저장');
+  setTimeout(function() { document.getElementById('my-rec-edit-modal').classList.remove('show'); }, 700);
 }
 
 // ── 기록 상태 변경 ───────────────────────────────────
@@ -5520,6 +5665,7 @@ syncRecordsFromSupabase(true).then(function() {
 });
 updateDashboard();
 loadSettingsUI();
+renderMyRecommendations();
 
 // 홈: 편한 가게 목록에서 가게를 누르면 아래 현황 지도가 그 위치로 이동
 if (!window.__homeShopClickAttached) {
