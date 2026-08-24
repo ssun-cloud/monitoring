@@ -693,6 +693,7 @@
       <input type="hidden" id="m_lat" />
       <input type="hidden" id="m_lng" />
       <input type="hidden" id="m_place_id" />
+      <div id="m_recommend_match_notice" class="notice" style="display:none;margin-top:10px"></div>
     </div>
     <div class="field">
       <label class="field-label" for="m_date">모니터링 날짜<span class="req">*</span></label>
@@ -2157,6 +2158,7 @@ async function submitMonitor() {
   var visitNotice = document.getElementById('m_visit_notice');
   document.getElementById('m_visit_type').value = '';
   if (visitNotice) { visitNotice.textContent = ''; visitNotice.style.display = 'none'; }
+  checkRecommendMatch('');
   var existingSupplyCard = document.getElementById('m_existing_supply_card');
   if (existingSupplyCard) existingSupplyCard.style.display = 'none';
   var comfortStoreCard = document.getElementById('m_comfort_store_card');
@@ -2785,6 +2787,43 @@ async function updateMonitorPublishStatus(recordId, newStatus, prevStatus, selec
   }
 }
 
+// 모니터링단이 방문 확인한 상점과 같은 장소(place_id)의 "상점 추천" 기록을
+// 담당자가 버튼 한 번으로 확인 완료(양호) 상태로 함께 맞출 수 있게 해줍니다.
+// (모니터링단이 적은 최종 판단은 건드리지 않고, 추천 기록의 진행 상태만 바꿉니다.)
+async function syncRecommendToGood(recommendRecordId, btnEl) {
+  if (!managerUnlocked || !managerSessionPin) {
+    showToast('settings-toast', '담당자 로그인 후 처리할 수 있어요.', 'error');
+    return;
+  }
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '처리하는 중...'; }
+  try {
+    var result = await _supabase.rpc('update_record_status', {
+      pin_input:   managerSessionPin,
+      record_type: 'recommend',
+      record_id:   recommendRecordId,
+      new_status:  '양호'
+    });
+    if (result.error) throw result.error;
+
+    var records = getRecords();
+    records.forEach(function(x) {
+      if (String(x.id) === String(recommendRecordId)) {
+        x.action = '양호'; x.action_required = '양호'; x.actionRequired = '양호'; x.status = '양호';
+      }
+    });
+    localStorage.setItem('records', JSON.stringify(records));
+
+    showToast('settings-toast', '✅ 추천 기록도 확인 완료(양호)로 맞췄어요.', 'success');
+    updateDashboard();
+    renderMap();
+    renderSettingsRecords();
+  } catch(e) {
+    console.error('[추천 연동] 상태 변경 실패:', e.message || e);
+    showToast('settings-toast', '⚠️ 추천 기록 상태 변경에 실패했어요: ' + (e.message || e), 'error');
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = '🌟 추천 기록도 확인 완료(양호)로 함께 맞추기'; }
+  }
+}
+
 // ── 대시보드 ──────────────────────────────────────
 function updateDashboard() {
   var records = getRecords();
@@ -3121,6 +3160,7 @@ function selectPlace(place) {
     document.getElementById('m_lat').value = lat;
     document.getElementById('m_lng').value = lng;
     document.getElementById('m_place_id').value = placeId;
+    checkRecommendMatch(placeId);
   } else if (_placeSearchTarget === 'edit') {
     document.getElementById('ef_name').value = name;
     document.getElementById('ef_addr').value = addr;
@@ -3129,6 +3169,25 @@ function selectPlace(place) {
     document.getElementById('ef_place_id').value = placeId;
   }
   closePlaceSearch();
+}
+
+// 모니터링 장소 검색으로 고른 곳이 이미 "상점 추천"으로 등록된 상점인지 확인합니다.
+// (같은 카카오 place_id를 기준으로 매칭 — 새 DB 컬럼 없이 기존 place_id만으로 연결해요.)
+function checkRecommendMatch(placeId) {
+  var notice = document.getElementById('m_recommend_match_notice');
+  if (!notice) return;
+  if (!placeId) { notice.style.display = 'none'; notice.textContent = ''; return; }
+  var match = getRecords().find(function(r) {
+    return getRecordType(r) === 'recommend' && r.place_id && String(r.place_id) === String(placeId);
+  });
+  if (match) {
+    var who = match.recommender || match.author || match.recorder || '';
+    notice.textContent = '🌟 이 상점은 이미 "상점 추천"으로 등록된 곳이에요' + (who ? ' (' + who + ' 추천)' : '') + '. 이 체크리스트가 그 추천 기록과 연결돼요 — 담당자가 확인 후 추천 기록 상태도 함께 맞춰줄 거예요.';
+    notice.style.display = 'block';
+  } else {
+    notice.style.display = 'none';
+    notice.textContent = '';
+  }
 }
 
 // 모달 바깥 클릭시 닫기
@@ -3358,26 +3417,31 @@ function renderRecords() {
 }
 
 function recordCard(r, idx) {
-  const typeTag = r.type === 'apply'
-    ? '<span class="tag tag-apply">보급 신청</span>'
-    : '<span class="tag tag-monitor">모니터링</span>';
+  const normalizedType = getRecordType(r);
+  const typeTagMap = {
+    apply: '<span class="tag tag-apply">보급 신청</span>',
+    recommend: '<span class="tag tag-good">상점 추천</span>',
+    monitor: '<span class="tag tag-monitor">모니터링</span>'
+  };
+  const typeTag = typeTagMap[normalizedType] || '<span class="tag tag-monitor">모니터링</span>';
   const actionTag = isSupportReviewAction(r.action) ? `<span class="tag tag-action">${r.action}</span>`
     : isCompleteAction(r.action) ? `<span class="tag tag-good">${r.action}</span>`
     : isRevisitAction(r.action) ? `<span class="tag tag-fair">${r.action}</span>`
     : r.action === '신청 접수' ? '<span class="tag tag-apply">신청 접수</span>'
+    : r.action === '추천' ? '<span class="tag tag-apply">추천 접수</span>'
     : r.action === '검토 중' ? '<span class="tag" style="background:#f3e8ff;color:#7c3aed">검토 중</span>'
     : r.action === '보급 완료' ? '<span class="tag tag-good">보급 완료 <span aria-hidden="true">✓</span></span>'
     : r.action === '조치 완료' ? '<span class="tag tag-good">조치 완료 <span aria-hidden="true">✓</span></span>'
     : '';
   const visitSummary = visitPurposeFromExtras(r.extras || r.extra_notes || r.items || '');
-  const summaryText = r.type === 'monitor'
+  const summaryText = normalizedType === 'monitor'
     ? (visitSummary ? '방문 목적: ' + visitSummary : '')
     : r.items;
   const itemsTag = summaryText ? `<span class="tag" style="background:#f0fdf4;color:#166534">${summaryText}</span>` : '';
 
-  // 상세 내용 (신청 / 모니터링 구분)
+  // 상세 내용 (신청 / 상점 추천 / 모니터링 구분)
   let detail = '';
-  if (r.type === 'apply') {
+  if (normalizedType === 'apply') {
     detail = `
       ${r.items ? `<div class="detail-row"><span class="detail-label">신청 항목</span><span class="detail-value">${r.items}</span></div>` : ''}
       ${r.action ? `<div class="detail-row"><span class="detail-label">진행 상태</span><span class="detail-value">${r.action}</span></div>` : ''}
@@ -3395,6 +3459,24 @@ function recordCard(r, idx) {
             ? `<div class="detail-row"><span class="detail-label">한줄소개</span><span class="detail-value">${r.intro}</span></div>`
             : '')
         : '<div class="detail-row"><span style="font-size:12px;color:var(--text-muted)">신청자·연락처는 담당자만 볼 수 있어요</span></div>'
+      }
+    `;
+  } else if (normalizedType === 'recommend') {
+    detail = `
+      ${r.items ? `<div class="detail-row"><span class="detail-label">좋은 점</span><span class="detail-value">${r.items}</span></div>` : ''}
+      ${r.intro ? `<div class="detail-row"><span class="detail-label">한줄소개</span><span class="detail-value">${r.intro}</span></div>` : ''}
+      ${r.action ? `<div class="detail-row"><span class="detail-label">진행 상태</span><span class="detail-value">${r.action}</span></div>` : ''}
+      ${managerUnlocked
+        ? (r.recommender || r.applicant || r.applyname
+            ? `<div class="detail-row"><span class="detail-label">추천인</span><span class="detail-value">${r.recommender || r.applicant || r.applyname}</span></div>`
+            : '')
+          + (r.phone
+            ? `<div class="detail-row"><span class="detail-label">연락처</span><span class="detail-value">${r.phone}</span></div>`
+            : '')
+          + (r.memo
+            ? `<div class="detail-row"><span class="detail-label">메모</span><span class="detail-value">${r.memo}</span></div>`
+            : '')
+        : '<div class="detail-row"><span style="font-size:12px;color:var(--text-muted)">추천인·연락처는 담당자만 볼 수 있어요</span></div>'
       }
     `;
   } else {
@@ -3439,7 +3521,7 @@ function recordCard(r, idx) {
     <div class="rec-top">
       <span class="rec-name">${r.name}</span>
       <div style="display:flex;align-items:center;gap:4px;margin-left:auto">
-        ${managerUnlocked && (r.type === 'monitor' || r.type === 'apply' || r.type === 'recommend') ? `<button class="edit-btn" onclick="openEditModal(event, '${idx}')"><span aria-hidden="true">✏️</span> 수정</button>` : ''}
+        ${managerUnlocked && (normalizedType === 'monitor' || normalizedType === 'apply' || normalizedType === 'recommend') ? `<button class="edit-btn" onclick="openEditModal(event, '${idx}')"><span aria-hidden="true">✏️</span> 수정</button>` : ''}
         <span class="rec-toggle" id="toggle-${idx}">▼ 상세</span>
       </div>
     </div>
@@ -3447,8 +3529,8 @@ function recordCard(r, idx) {
     <div class="rec-tags">${typeTag}${actionTag}${itemsTag}</div>
     <div class="record-detail" id="detail-${idx}">
       ${detail}
-      ${managerUnlocked && r.type === 'monitor' && r.id ? `<button type="button" class="sec-btn primary print-monitor-btn" data-record-id="${String(r.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" style="margin-top:10px;width:100%;font-size:12px;padding:8px 10px"><span aria-hidden="true">🖨️</span> 체크리스트 출력</button>` : ''}
-      ${managerUnlocked && r.type === 'monitor' ? '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">지도 공개 여부는 설정 탭 &gt; 전체 기록에서 바꿀 수 있어요.</div>' : ''}
+      ${managerUnlocked && normalizedType === 'monitor' && r.id ? `<button type="button" class="sec-btn primary print-monitor-btn" data-record-id="${String(r.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" onclick="event.stopPropagation()" style="margin-top:10px;width:100%;font-size:12px;padding:8px 10px"><span aria-hidden="true">🖨️</span> 체크리스트 출력</button>` : ''}
+      ${managerUnlocked && normalizedType === 'monitor' ? '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">지도 공개 여부는 설정 탭 &gt; 전체 기록에서 바꿀 수 있어요.</div>' : ''}
     </div>
   </div>`;
 }
@@ -4900,6 +4982,22 @@ function renderSettingsRecords() {
             document.getElementById('edit-modal').classList.add('show');
           });
           div.appendChild(linkBtn);
+
+          // 이 기록이 모니터링 기록이고, 연결된 기록이 아직 '양호'가 아닌 상점 추천이면
+          // 원클릭으로 추천 기록 상태도 확인 완료(양호)로 함께 맞출 수 있게 버튼을 보여줍니다.
+          if (normalizedType === 'monitor' && getRecordType(linked) === 'recommend' && normalizeActionValue(getRecordAction(linked)) !== '양호' && linked.id) {
+            var syncBtn = document.createElement('button');
+            syncBtn.type = 'button';
+            syncBtn.className = 'sec-btn primary';
+            syncBtn.style.cssText = 'width:100%;margin-top:6px;font-size:12px;padding:6px 8px;background:#16a34a;border-color:#16a34a;color:#fff';
+            syncBtn.textContent = '🌟 추천 기록도 확인 완료(양호)로 함께 맞추기';
+            syncBtn.setAttribute('aria-label', (linked.name || '') + ' 추천 기록 상태를 양호로 맞추기');
+            syncBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              syncRecommendToGood(linked.id, syncBtn);
+            });
+            div.appendChild(syncBtn);
+          }
         });
       }
     }
