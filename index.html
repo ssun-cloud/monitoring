@@ -565,7 +565,7 @@
         </div>
       </label>
       <label class="check-item">
-        <input type="checkbox" id="a_other" onchange="toggleOtherInput(this); keepFocusAfterChange(this)"  aria-label="기타 신청"/>
+        <input type="checkbox" id="a_other" onchange="toggleOtherInput(this)"  aria-label="기타 신청"/>
         <div class="item-info">
           <div class="item-name"><span aria-hidden="true">💬</span> 기타</div>
           <div class="item-desc">위 항목 외 접근성 관련 지원이 필요한 경우</div>
@@ -637,7 +637,7 @@
         <label class="check-item"><input type="checkbox" id="r_toilet" aria-label="화장실에 접근하기 편해요"/><div class="item-info"><div class="item-name"><span aria-hidden="true">🚻</span> 화장실에 접근하기 편해요</div><div class="item-desc">화장실까지 이동하고 출입하기 편해요</div></div></label>
         <label class="check-item"><input type="checkbox" id="r_staff" aria-label="직원 설명이 도움이 됐어요"/><div class="item-info"><div class="item-name"><span aria-hidden="true">😊</span> 직원 설명이 도움이 됐어요</div><div class="item-desc">메뉴·자리·이용 방법 안내가 도움이 됐어요</div></div></label>
         <label class="check-item"><input type="checkbox" id="r_sign" aria-label="메뉴 확인이 쉬워요"/><div class="item-info"><div class="item-name"><span aria-hidden="true">🔤</span> 메뉴 확인이 쉬워요</div></div></label>
-        <label class="check-item"><input type="checkbox" id="r_other_chk" onchange="document.getElementById('r_other_wrap').style.display=this.checked?'block':'none'; keepFocusAfterChange(this)" aria-label="기타"/><div class="item-info"><div class="item-name"><span aria-hidden="true">💬</span> 기타</div><div class="item-desc">직접 적어주세요</div></div></label>
+        <label class="check-item"><input type="checkbox" id="r_other_chk" onchange="document.getElementById('r_other_wrap').style.display=this.checked?'block':'none'" aria-label="기타"/><div class="item-info"><div class="item-name"><span aria-hidden="true">💬</span> 기타</div><div class="item-desc">직접 적어주세요</div></div></label>
       </div>
       <div id="r_other_wrap" style="display:none;margin-top:10px">
         <textarea id="r_other_text" placeholder="어떤 점이 좋았는지 자유롭게 적어주세요." style="min-height:72px" aria-label="기타 좋았던 점"></textarea>
@@ -700,7 +700,7 @@
     </div>
     <div class="field">
       <label class="field-label" for="m_activity_kind">활동 구분<span class="req">*</span></label>
-      <select id="m_activity_kind" onchange="updateActivityKind(); keepFocusAfterChange(this)" aria-label="활동 구분 선택">
+      <select id="m_activity_kind" onchange="updateActivityKind()" aria-label="활동 구분 선택">
         <option value="team">팀 활동</option>
         <option value="personal">개인 수시 확인</option>
       </select>
@@ -708,7 +708,7 @@
     </div>
     <div class="field" id="m_team_field">
       <label class="field-label" for="m_team">활동 팀<span class="req">*</span></label>
-      <select id="m_team" onchange="updateMonitorTeamMembers(); keepFocusAfterChange(this)" aria-label="모니터링 활동 팀 선택">
+      <select id="m_team" onchange="updateMonitorTeamMembers()" aria-label="모니터링 활동 팀 선택">
         <option value="">-- 팀을 선택하세요 --</option>
       </select>
       <p id="m_team_members" style="font-size:12px;color:var(--text-muted);margin-top:5px"></p>
@@ -722,7 +722,7 @@
     <div class="card-title">방문 목적</div>
     <div class="field">
       <label class="field-label" for="m_visit_type">방문 목적<span class="req">*</span></label>
-      <select id="m_visit_type" onchange="setMonitorVisitType(this.value); keepFocusAfterChange(this)">
+      <select id="m_visit_type" onchange="setMonitorVisitType(this.value)">
         <option value="">방문 목적을 선택해 주세요</option>
         <option value="기존 보급처 확인">기존 보급처 확인</option>
         <option value="이용하기 편한 상점 확인">이용하기 편한 상점 확인</option>
@@ -816,7 +816,7 @@
         <label class="check-item"><input type="checkbox" name="m_supply_support" value="안내 스티커·도움벨 보완" /><div class="item-info"><div class="item-name">안내 스티커·도움벨 보완</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_supply_support" value="직원 안내 필요" /><div class="item-info"><div class="item-name">직원 안내 필요</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_supply_support" value="없음" /><div class="item-info"><div class="item-name">없음</div></div></label>
-        <label class="check-item"><input type="checkbox" id="m_supply_support_other" name="m_supply_support" value="기타" onchange="document.getElementById('m_supply_support_other_text').style.display=this.checked?'block':'none'; keepFocusAfterChange(this)" /><div class="item-info"><div class="item-name">기타</div></div></label>
+        <label class="check-item"><input type="checkbox" id="m_supply_support_other" name="m_supply_support" value="기타" onchange="document.getElementById('m_supply_support_other_text').style.display=this.checked?'block':'none'" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
       <input type="text" id="m_supply_support_other_text" placeholder="기타 내용을 적어주세요" style="display:none;margin-top:8px" />
     </div>
@@ -847,7 +847,7 @@
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="메뉴 확인이 쉬움" /><div class="item-info"><div class="item-name">메뉴 확인이 쉬움</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="화장실 이용 가능" /><div class="item-info"><div class="item-name">화장실 이용 가능</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="직원 설명 또는 안내가 좋음" /><div class="item-info"><div class="item-name">직원 설명 또는 안내가 좋음</div></div></label>
-        <label class="check-item"><input type="checkbox" id="m_comfort_good_other" name="m_comfort_good" value="기타" onchange="var el=document.getElementById('m_comfort_good_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';} keepFocusAfterChange(this);" /><div class="item-info"><div class="item-name">기타</div></div></label>
+        <label class="check-item"><input type="checkbox" id="m_comfort_good_other" name="m_comfort_good" value="기타" onchange="var el=document.getElementById('m_comfort_good_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
       <input type="text" id="m_comfort_good_other_text" placeholder="기타 좋은 점을 적어주세요" style="display:none;margin-top:8px" />
     </div>
@@ -870,7 +870,7 @@
         <label class="check-item"><input type="checkbox" name="m_comfort_support" value="QR 텍스트 메뉴" /><div class="item-info"><div class="item-name">QR 텍스트 메뉴</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_support" value="안내 스티커·도움벨" /><div class="item-info"><div class="item-name">안내 스티커·도움벨</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_support" value="추가 지원 필요 없음" /><div class="item-info"><div class="item-name">추가 지원 필요 없음</div></div></label>
-        <label class="check-item"><input type="checkbox" id="m_comfort_support_other" name="m_comfort_support" value="기타" onchange="var el=document.getElementById('m_comfort_support_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';} keepFocusAfterChange(this);" /><div class="item-info"><div class="item-name">기타</div></div></label>
+        <label class="check-item"><input type="checkbox" id="m_comfort_support_other" name="m_comfort_support" value="기타" onchange="var el=document.getElementById('m_comfort_support_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
       <input type="text" id="m_comfort_support_other_text" placeholder="기타 추가 지원 내용을 적어주세요" style="display:none;margin-top:8px" />
     </div>
@@ -885,7 +885,7 @@
         <label class="check-item"><input type="checkbox" name="m_needed_support" value="QR 텍스트 메뉴" /><div class="item-info"><div class="item-name">QR 텍스트 메뉴</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_needed_support" value="안내 스티커·도움벨" /><div class="item-info"><div class="item-name">안내 스티커·도움벨</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_needed_support" value="재방문 상담" /><div class="item-info"><div class="item-name">재방문 상담</div></div></label>
-        <label class="check-item"><input type="checkbox" id="m_needed_support_other" name="m_needed_support" value="기타" onchange="var el=document.getElementById('m_needed_support_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';} keepFocusAfterChange(this);" /><div class="item-info"><div class="item-name">기타</div></div></label>
+        <label class="check-item"><input type="checkbox" id="m_needed_support_other" name="m_needed_support" value="기타" onchange="var el=document.getElementById('m_needed_support_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
       <input type="text" id="m_needed_support_other_text" placeholder="기타 필요한 지원 내용을 적어주세요" style="display:none;margin-top:8px" />
     </div>
@@ -960,7 +960,7 @@
       </div>
       <div class="field">
         <label class="field-label" for="j_team">활동 팀<span class="req">*</span></label>
-        <select id="j_team" aria-label="활동 팀 선택" onchange="loadJournalStores(); keepFocusAfterChange(this)">
+        <select id="j_team" aria-label="활동 팀 선택" onchange="loadJournalStores()">
           <option value="">-- 팀을 선택하세요 --</option>
         </select>
         <p id="j_team_members" style="font-size:12px;color:var(--text-muted);margin-top:5px"></p>
@@ -1143,7 +1143,7 @@
 const FALLBACK_MONITOR_PIN  = '';   // 서버 확인 실패 시 열지 않음
 const FALLBACK_MANAGER_PIN  = '';   // 서버 확인 실패 시 열지 않음
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-09-08.1';
+const APP_VERSION = '2026-09-08.2';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1580,6 +1580,19 @@ function keepFocusAfterChange(el) {
     focusWithoutScroll(el);
   }, 80);
 }
+
+// 화면 안의 모든 드롭다운·체크박스·라디오에 한 번에 적용합니다.
+// (개별 화면마다 따로 붙이지 않아도 되고, 나중에 새로 만들어지는 칸에도 그대로 적용돼요)
+// 글자 입력칸은 초점을 옮길 때 change가 발생하므로 일부러 제외합니다.
+document.addEventListener('change', function(e) {
+  var t = e.target;
+  if (!t || !t.tagName) return;
+  var tag = t.tagName.toUpperCase();
+  var isSelect = (tag === 'SELECT');
+  var isToggle = (tag === 'INPUT' && (t.type === 'checkbox' || t.type === 'radio'));
+  if (!isSelect && !isToggle) return;
+  keepFocusAfterChange(t);
+}, false);
 
 // 숨겨진 요소에 초점이 남으면 화면이 맨 위로 되돌아가므로, 안전한 곳으로 옮깁니다.
 function keepFocusVisible(fallbackEl) {
@@ -3808,7 +3821,7 @@ function renderEditForm(r) {
       </div>
       <div class="field"><label class="field-label" for="ef_date">점검 날짜</label><input type="date" id="ef_date" value="${r.date || ''}" /></div>
       <div class="field"><label class="field-label" for="ef_activity_kind">활동 구분</label>
-        <select id="ef_activity_kind" onchange="updateEditActivityKind(); keepFocusAfterChange(this)" aria-label="활동 구분 선택">
+        <select id="ef_activity_kind" onchange="updateEditActivityKind()" aria-label="활동 구분 선택">
           <option value="team" ${editIsPersonal?'':'selected'}>팀 활동</option>
           <option value="personal" ${editIsPersonal?'selected':''}>개인 수시 확인</option>
         </select>
