@@ -607,7 +607,7 @@
     </label>
   </div>
   <button class="submit-btn" id="apply-btn" onclick="submitApply()">신청 제출하기</button>
-  <div id="apply-toast" class="toast" role="alert" aria-live="polite"></div>
+  <div id="apply-toast" class="toast"></div>
   </div><!-- /apply-form-apply -->
 
   <div id="apply-form-recommend" style="display:none">
@@ -659,7 +659,7 @@
       </div>
     </div>
     <button class="submit-btn" id="recommend-btn" onclick="submitRecommend()">추천 제출하기</button>
-    <div id="recommend-toast" class="toast" role="alert" aria-live="polite"></div>
+    <div id="recommend-toast" class="toast"></div>
 
     <div class="card" style="margin-top:14px">
       <div class="card-title"><span aria-hidden="true">📱</span> 이 기기로 낸 추천</div>
@@ -913,7 +913,7 @@
     <div class="card-title">현장 사진</div>
     <div class="photo-drop" role="button" tabindex="0" aria-label="현장 사진 추가하기. 최대 6장" onclick="document.getElementById('m_photos').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('m_photos').click();}">
       <div class="drop-icon" aria-hidden="true">📷</div>
-      <p aria-live="polite">탭해서 사진 추가하기</p>
+      <p>탭해서 사진 추가하기</p>
       <small>최대 6장</small>
     </div>
     <input type="file" id="m_photos" accept="image/*" multiple style="display:none" aria-label="현장 사진 업로드" onchange="previewPhotos(this)" />
@@ -939,7 +939,7 @@
     </div>
   </div>
   <button class="submit-btn" id="monitor-btn" onclick="submitMonitor()">기록 제출하기</button>
-  <div id="monitor-toast" class="toast" role="alert" aria-live="polite"></div>
+  <div id="monitor-toast" class="toast"></div>
   </div><!-- /sub-check -->
 
   <div id="sub-journal" style="display:none">
@@ -980,10 +980,10 @@
       <textarea id="j_memo" placeholder="방문한 상점, 진행한 활동, 특이사항, 다음에 확인할 내용을 적어주세요." style="min-height:120px" aria-label="활동 내용"></textarea>
     </div>
     <button class="submit-btn" id="journal-btn" onclick="submitJournal()">일지 제출하기</button>
-    <div id="journal-toast" class="toast" role="alert" aria-live="polite"></div>
+    <div id="journal-toast" class="toast"></div>
     <div class="card" style="margin-top:20px">
       <div class="card-title">제출된 일지 목록</div>
-      <div id="journal-list" role="list" aria-live="polite" aria-label="제출된 일지 목록"><div class="empty-state"><div class="empty-icon" aria-hidden="true">📝</div>아직 작성된 일지가 없어요</div></div>
+      <div id="journal-list" role="list" aria-label="제출된 일지 목록"><div class="empty-state"><div class="empty-icon" aria-hidden="true">📝</div>아직 작성된 일지가 없어요</div></div>
     </div>
   </div><!-- /sub-journal -->
 
@@ -1008,7 +1008,7 @@
       </select>
     </div>
   </div>
-  <div id="records-count" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)"></div>
+  <div id="records-count" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)"></div>
   <div id="records-list" role="list" aria-label="전체 기록 목록"></div>
 </div>
 
@@ -1045,7 +1045,7 @@
     <div class="field" style="margin-bottom:10px">
       <input type="search" id="map-search-input" placeholder="장소명으로 검색" aria-label="지도 목록에서 장소명 검색" oninput="renderMap()" style="width:100%" />
     </div>
-    <div id="map-list" role="list" aria-labelledby="map-list-title" aria-live="polite"></div>
+    <div id="map-list" role="list" aria-labelledby="map-list-title"></div>
   </div>
 </div>
 
@@ -1083,7 +1083,7 @@
       <div id="team-settings-list" style="display:grid;gap:8px;margin-top:10px"></div>
       <button type="button" class="sec-btn" onclick="addTeamSettingsRow()">팀 추가</button>
       <button type="button" class="sec-btn primary" onclick="saveTeamSettings()">팀 설정 저장</button>
-      <div id="team-settings-toast" class="toast" role="alert" aria-live="polite"></div>
+      <div id="team-settings-toast" class="toast"></div>
     </div>
     <div class="card">
       <div class="card-title">전체 기록</div>
@@ -1106,8 +1106,8 @@
       </div>
       <button type="button" class="sec-btn primary" onclick="openPrintFilteredChecklists()" style="margin:0 0 10px 0"><span aria-hidden="true">🖨️</span> 현재 조건의 체크리스트만 출력</button>
       <button type="button" class="sec-btn primary" onclick="downloadMonitoringExcel()" style="margin:0 0 10px 0;background:#117f3a;border-color:#117f3a"><span aria-hidden="true">📊</span> 전체 활동 기록 엑셀로 받기</button>
-      <div id="settings-records-count" style="font-size:12px;color:var(--text-muted);margin-bottom:8px" aria-live="polite"></div>
-      <div id="settings-records-list" class="settings-list-scroll" role="list" aria-label="기록 목록" aria-live="polite">
+      <div id="settings-records-count" style="font-size:12px;color:var(--text-muted);margin-bottom:8px"></div>
+      <div id="settings-records-list" class="settings-list-scroll" role="list" aria-label="기록 목록">
         <div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div>기록이 없어요. "최신 기록 다시 불러오기"를 눌러주세요.</div>
       </div>
     </div>
@@ -1117,7 +1117,7 @@
         활동일지는 팀별로 출력해요. 같은 날짜·같은 팀의 일지는 하나로 묶이고, 방문상점명을 기준으로 관련 체크리스트가 함께 붙어요.
       </p>
       <button type="button" class="sec-btn primary" onclick="refreshJournalReports()" style="margin-bottom:10px"><span aria-hidden="true">🔄</span> 활동일지 새로고침</button>
-      <div id="settings-journal-print-list" class="settings-list-scroll" role="list" aria-label="활동일지 출력 목록" aria-live="polite">
+      <div id="settings-journal-print-list" class="settings-list-scroll" role="list" aria-label="활동일지 출력 목록">
         <div class="empty-state"><div class="empty-icon" aria-hidden="true">📝</div>담당자 로그인 후 활동일지 출력이 가능해요.</div>
       </div>
     </div>
@@ -1143,7 +1143,7 @@
 const FALLBACK_MONITOR_PIN  = '';   // 서버 확인 실패 시 열지 않음
 const FALLBACK_MANAGER_PIN  = '';   // 서버 확인 실패 시 열지 않음
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-09-08.2';
+const APP_VERSION = '2026-09-19.1';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1756,8 +1756,16 @@ function selectPill(val) {
 function announceForSR(msg) {
   var live = document.getElementById('sr-announcer');
   if (!live) return;
+  msg = String(msg || '').trim();
+  if (!msg) return;
+  // 같은 문구가 2초 안에 다시 들어오면 무시 (중복 낭독 방지)
+  var now = Date.now();
+  if (live._lastMsg === msg && now - (live._lastAt || 0) < 2000) return;
+  live._lastMsg = msg;
+  live._lastAt  = now;
+  if (live._srTimer) clearTimeout(live._srTimer);
   live.textContent = '';
-  setTimeout(function() { live.textContent = msg; }, 50);
+  live._srTimer = setTimeout(function() { live.textContent = msg; }, 50);
 }
 let selectedPhotos = [];
 
@@ -1807,23 +1815,33 @@ async function filesToBase64(files) {
 }
 
 // ── 토스트 / 로딩 ─────────────────────────────────
-function showToast(id, msg, type) {
+function showToast(id, msg, type, opts) {
   // 스크린리더가 이모지 이름을 읽지 않도록 메시지에서 이모지를 제거 (색상으로 성공/오류 구분됨)
   msg = String(msg).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u2705\u274C\u26A0\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
   const el = document.getElementById(id);
   if (!el) return;
+  opts = opts || {};
   if (el._toastTimer) { clearTimeout(el._toastTimer); el._toastTimer = null; }
-  // 먼저 보이게 만든 뒤 문구를 넣어야 스크린리더가 안내를 놓치지 않습니다.
+  // 토스트는 '보이는 안내'만 담당하고, 음성 안내는 sr-announcer 한 곳에서만 합니다.
   el.className = 'toast ' + type;
   el.textContent = msg;
-  try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
-  announceForSR(msg);
+  // 이미 화면 안에 보이면 스크롤하지 않습니다(스크롤이 포커스 재낭독을 유발함).
+  try {
+    var r = el.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    if (r.top < 0 || r.bottom > vh) el.scrollIntoView({ block: 'center' });
+  } catch (e) {}
+  if (!opts.silent) announceForSR(msg);
   el._toastTimer = setTimeout(() => { el.className = 'toast'; el._toastTimer = null; }, 12000);
 }
 function setLoading(btnId, loading, label) {
   const btn = document.getElementById(btnId);
-  btn.disabled = loading;
-  btn.innerHTML = loading ? '<span class="loading-spinner"></span>전송 중...' : label;
+  if (!btn) return;
+  const next = loading ? '<span class="loading-spinner"></span>전송 중...' : label;
+  // 내용이 같으면 손대지 않습니다. (포커스된 버튼을 다시 쓰면 스크린리더가 이름을 다시 읽음)
+  if (btn.disabled !== loading) btn.disabled = loading;
+  btn.setAttribute('aria-busy', loading ? 'true' : 'false');
+  if (btn.innerHTML !== next) btn.innerHTML = next;
 }
 
 // ── 신청 제출 ─────────────────────────────────────
@@ -2242,7 +2260,7 @@ async function uploadPhotosToSupabase(recordId, files, timestamp) {
   var failed   = 0;
 
   for (var i = 0; i < files.length; i++) {
-    showToast('monitor-toast', '📷 사진 업로드 중... (' + (i + 1) + '/' + total + ')', 'success');
+    showToast('monitor-toast', '📷 사진 업로드 중... (' + (i + 1) + '/' + total + ')', 'success', { silent: true });
     try {
       // 리사이즈 (Blob)
       var blob = await resizePhoto(files[i], 500, 0.65);
@@ -3850,7 +3868,7 @@ function renderEditForm(r) {
         <div id="ef-existing-photos" style="margin-bottom:10px"><div style="font-size:12px;color:var(--text-muted)">기존 사진 불러오는 중...</div></div>
         <div class="photo-drop" role="button" tabindex="0" aria-label="사진 추가하기. 한 번에 최대 6장" onclick="document.getElementById('ef_photos').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('ef_photos').click();}">
           <div class="drop-icon" aria-hidden="true">📷</div>
-          <p id="ef-photo-drop-label" aria-live="polite">탭해서 사진 추가하기</p>
+          <p id="ef-photo-drop-label">탭해서 사진 추가하기</p>
           <small>한 번에 최대 6장 · 기존 사진에 더해져요</small>
         </div>
         <input type="file" id="ef_photos" accept="image/*" multiple style="display:none" aria-label="사진 추가 업로드" onchange="previewEditPhotos(this)" />
