@@ -1157,6 +1157,10 @@
       <div class="list-grip" data-list="settings-journal-print-list" aria-hidden="true" title="끌어서 목록 높이 바꾸기 (두 번 누르면 처음 크기)"></div>
     </div>
     <div class="card">
+      <div class="card-title">주민 이용 횟수</div>
+      <div id="app-use" role="status" style="font-size:13px;line-height:1.8"></div>
+    </div>
+    <div class="card">
       <div class="card-title">데이터 연결 상태</div>
       <div id="sheet-status" class="settings-status connected">정상적으로 연결되어 있어요</div>
       <p style="font-size:13px;color:var(--text-muted);margin-top:8px">기록과 팀 설정, 비밀번호 확인은 Supabase에서 처리하고, 알림 메일은 Google Apps Script로 보내요.</p>
@@ -1177,7 +1181,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.14';
+const APP_VERSION = '2026-12-25.15';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1318,7 +1322,7 @@ function switchTab(id, el) {
   if (id !== 'map') pendingMapPlaceKey = '';
   if (id === 'home') updateDashboard();
   if (id === 'settings') loadSettingsUI();
-  if (id === 'map') initMap();
+  if (id === 'map') { initMap(); countAppUse('map'); }
   if (id === 'monitor') loadAppSettings().then(function() { populateMonitorTeamSelect(); });
 }
 
@@ -1602,6 +1606,8 @@ async function checkPin() {
       // 담당자 권한은 모니터링단보다 상위 권한입니다. 모니터링단 로그인 상태는 그대로 유지합니다.
       // 단, 담당자 권한 자체는 sessionStorage에 저장하지 않아 새로고침 시 자동으로 풀립니다.
       saveAuthSession();
+      isStaffDevice(); // 이 기기는 앞으로 이용 횟수에서 뺍니다.
+      renderAppUse();
       lastSheetSyncAt = 0;
       console.log('[권한] mode=manager (모니터링단 상태 유지: ' + (monitorUnlocked ? 'Y' : 'N') + ')');
       document.getElementById('lock-screen').classList.remove('show');
@@ -3282,6 +3288,7 @@ function openPlaceOnMap(key) {
   if (mapTypeFilter) setMapFilter('type', '');
   if (mapStatusFilter) setMapFilter('status', '');
   pendingMapPlaceKey = key;
+  countAppUse('shop');
   gotoMapTab();
   window.scrollTo(0, 0);
 }
@@ -5178,6 +5185,41 @@ function loadSettingsUI() {
   renderTeamSettings();
   renderSettingsRecords();
   renderSettingsJournalPrints();
+  renderAppUse();
+}
+
+// ── 주민 이용 횟수 (누가 열었는지는 남기지 않음) ─────────
+// 앱을 한 번 여는 동안 종류마다 한 번만 셉니다. 모니터링단이나 담당자로 로그인한 적이 있는 기기는 세지 않습니다.
+var countedUses = {};
+function isStaffDevice() {
+  if (monitorUnlocked || managerUnlocked) localStorage.setItem('staffDevice', 'Y');
+  return localStorage.getItem('staffDevice') === 'Y';
+}
+function countAppUse(kind) {
+  if (countedUses[kind] || isStaffDevice()) return;
+  countedUses[kind] = true;
+  _supabase.rpc('count_app_use', { p_kind: kind }).then(function(result) {
+    if (result.error) console.warn('[이용 횟수] 세지 못함:', result.error.message);
+  }, function() {});
+}
+async function renderAppUse() {
+  var box = document.getElementById('app-use');
+  if (!managerUnlocked) { box.textContent = ''; return; }
+  var result = await _supabase.rpc('get_app_use', { pin_input: managerSessionPin });
+  if (!managerUnlocked) return;
+  if (result.error || !Array.isArray(result.data)) {
+    box.textContent = '이용 횟수를 불러오지 못했어요.';
+    return;
+  }
+  if (!result.data.length) { box.textContent = '아직 센 횟수가 없어요.'; return; }
+  var total = {};
+  result.data.forEach(function(row) { total[row.kind] = Number(row.total) || 0; });
+  var since = result.data.map(function(row) { return String(row.since); }).sort()[0];
+  box.innerHTML = '<div style="color:var(--text-muted)">' + escapeHtml(formatPrintDate(since)) + '부터 오늘까지 (최근 30일)</div>'
+    + [['open', '앱을 연 횟수'], ['map', '그중 지도를 본 횟수'], ['shop', '그중 홈에서 가게를 누른 횟수']].map(function(item) {
+        return '<div>' + item[1] + ' <strong>' + (total[item[0]] || 0) + '번</strong></div>';
+      }).join('')
+    + '<div style="color:var(--text-muted)">모니터링단과 담당자가 쓰는 기기는 세지 않아요.</div>';
 }
 
 function bindSettingsRecordFilters() {
@@ -6301,6 +6343,7 @@ document.getElementById('m_date').valueAsDate = new Date();
 clearPersistedManagerAuth();
 // 2) 모니터링단 세션은 sessionStorage에서 복원하고, 담당자는 항상 잠금 상태로 시작합니다.
 restoreAuthSession();
+countAppUse('open');
 updateManagerAuthUI();
 (function() { var v = document.getElementById('app-version'); if (v) v.textContent = APP_VERSION; console.log('[앱 버전]', APP_VERSION); })();
 loadAppSettings().then(function() { populateMonitorTeamSelect(); });
