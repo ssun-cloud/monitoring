@@ -380,6 +380,16 @@
     #settings-records-list { max-height: 42vh; }
     #settings-journal-print-list { max-height: 38vh; }
   }
+  /* 전체 기록 목록: 버튼을 한 줄에 모아 칸 높이를 줄임 */
+  #settings-records-list .record-item { padding: 10px 12px; }
+  .record-line { font-size: 12px; line-height: 1.6; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+  .record-line.muted { color: var(--text-muted); }
+  .record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  .record-actions .sec-btn { margin: 0; width: auto; font-size: 12px; padding: 6px 9px; white-space: nowrap; }
+  .record-publish { display: flex; align-items: center; gap: 8px; }
+  .record-publish label { font-size: 12px; font-weight: 500; color: #1a5c4a; white-space: nowrap; }
+  .record-publish select { flex: 1; min-width: 0; width: auto; padding: 5px 8px; font-size: 13px; font-family: 'Noto Sans KR', sans-serif; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); }
+  .pub-status-msg:empty { display: none; }
   /* 활동일지 출력 목록: 왼쪽에 날짜·팀·상점, 오른쪽에 버튼 */
   .journal-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
   .journal-row:last-child { border-bottom: none; }
@@ -1167,7 +1177,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.12';
+const APP_VERSION = '2026-12-25.14';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -5477,30 +5487,30 @@ function renderSettingsRecords() {
       + '</div>'
       + '<span style="font-size:11px;color:var(--text-muted)">' + escapeHtml(ts.slice(0,10)) + '</span>'
       + '</div>'
-      + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">' + escapeHtml(r.addr||'') + '</div>'
+      + '<div class="record-line muted">' + escapeHtml(r.addr||'') + '</div>'
       + (managerUnlocked && (r.applicant || r.applyname)
-          ? '<div style="font-size:12px;margin-bottom:4px">신청자: ' + escapeHtml((r.applicant||r.applyname) + (r.phone?' · '+r.phone:'')) + '</div>'
+          ? '<div class="record-line">신청자: ' + escapeHtml((r.applicant||r.applyname) + (r.phone?' · '+r.phone:'')) + '</div>'
           : '')
-      + (managerUnlocked && r.memo
-          ? '<div style="font-size:12px;margin-bottom:4px;color:var(--text-muted)">메모: ' + escapeHtml(r.memo) + '</div>'
-          : '')
-      + ((monitorUnlocked || managerUnlocked) && (r.team_name || r.recorder || r.author)
-          ? '<div style="font-size:12px;margin-bottom:4px">활동 팀: ' + escapeHtml(r.team_name || r.recorder || r.author) + '</div>'
-          : '')
-      + (currentAction ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + (normalizedType === 'monitor' ? '모니터링단 최종 판단: ' : '현재 상태: ') + escapeHtml(currentAction) + '</div>' : '')
-      + (settingsSummaryText ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + escapeHtml(settingsSummaryText) + '</div>' : '');
+      + (managerUnlocked && r.memo ? '<div class="record-line muted">메모: ' + escapeHtml(r.memo) + '</div>' : '')
+      + '<div class="record-line">' + escapeHtml([
+          settingsSummaryText.replace(/^방문 목적: /, ''),
+          currentAction ? (normalizedType === 'monitor' ? '모니터링단 최종 판단: ' : '현재 상태: ') + currentAction : '',
+          (monitorUnlocked || managerUnlocked) ? (r.team_name || r.recorder || r.author || '') : ''
+        ].filter(Boolean).join(' · ')) + '</div>';
     div.innerHTML = header;
+    var actions = document.createElement('div');
+    actions.className = 'record-actions';
+    var photoWrap = null;
 
     // 사진은 버튼을 눌렀을 때만 불러옵니다. (권한 확인은 loadPhotosByRecordId 안에서 합니다)
     if (normalizedType === 'monitor' && r.id) {
       var photoBtn = document.createElement('button');
       photoBtn.type = 'button';
       photoBtn.className = 'sec-btn';
-      photoBtn.style.cssText = 'width:100%;margin-top:0;font-size:13px;padding:7px 8px';
       photoBtn.textContent = '사진 보기';
       photoBtn.setAttribute('aria-label', name + ' 사진 보기');
       photoBtn.setAttribute('aria-expanded', 'false');
-      var photoWrap = document.createElement('div');
+      photoWrap = document.createElement('div');
       photoWrap.className = 'photo-view-wrap';
       photoWrap.setAttribute('role', 'status');
       photoWrap.style.cssText = 'display:none;margin-top:8px';
@@ -5517,8 +5527,7 @@ function renderSettingsRecords() {
           loadPhotosByRecordId(id, wrap);
         });
       })(r.id, photoBtn, photoWrap);
-      div.appendChild(photoBtn);
-      div.appendChild(photoWrap);
+      actions.appendChild(photoBtn);
     }
 
     // ── 같은 상점에 다른 기록이 더 있으면 관리자에게 알려주고, 바로 확인할 수 있게 안내 ──
@@ -5528,18 +5537,16 @@ function renderSettingsRecords() {
       var linkedRecords = samePlace.filter(function(x) { return String(x.id) !== String(r.id); });
       if (linkedRecords.length > 0) {
         var linkNote = document.createElement('div');
-        linkNote.style.cssText = 'margin-top:6px;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12px;color:#1d4ed8';
-        var linkLabels = linkedRecords.map(function(x) { return linkedTypeLabelMap[getRecordType(x)] || x.type; }).join(', ');
-        linkNote.textContent = '같은 장소의 다른 기록이 있어요 (' + linkLabels + ', 총 ' + linkedRecords.length + '건) — 상태를 같이 맞춰주면 지도에 중복 없이 표시돼요.';
+        linkNote.className = 'record-actions';
+        linkNote.innerHTML = '<span class="record-line muted">같은 상점의 다른 기록</span>';
         div.appendChild(linkNote);
 
         linkedRecords.forEach(function(linked) {
           var linkBtn = document.createElement('button');
           linkBtn.type = 'button';
           linkBtn.className = 'sec-btn';
-          linkBtn.style.cssText = 'width:100%;margin-top:6px;font-size:12px;padding:6px 8px';
           var linkedLabel = linkedTypeLabelMap[getRecordType(linked)] || linked.type;
-          linkBtn.textContent = linkedLabel + ' 기록 확인하기 (' + (linked.name || '') + ')';
+          linkBtn.textContent = linkedLabel + ' ' + formatPrintDate(linked.date || linked.timestamp || '');
           linkBtn.setAttribute('aria-label', name + '와 연결된 ' + linkedLabel + ' 기록 확인하기');
           linkBtn.addEventListener('click', function(e) {
             e.stopPropagation();
@@ -5553,7 +5560,7 @@ function renderSettingsRecords() {
             renderEditForm(recordsNow[idx]);
             document.getElementById('edit-modal').classList.add('show');
           });
-          div.appendChild(linkBtn);
+          linkNote.appendChild(linkBtn);
         });
       }
     }
@@ -5562,21 +5569,21 @@ function renderSettingsRecords() {
     // 모니터링단이 적은 최종 판단은 그대로 두고, 주민에게 보일지 여부만 여기서 정합니다.
     if (managerUnlocked && normalizedType === 'monitor' && r.id) {
       var pubWrap = document.createElement('div');
-      pubWrap.style.cssText = 'margin-top:8px;padding:8px 10px;background:var(--teal-light);border:1px solid var(--teal-mid);border-radius:8px';
+      pubWrap.style.cssText = 'margin-top:8px;padding:6px 10px;background:var(--teal-light);border:1px solid var(--teal-mid);border-radius:8px';
       var pubId = 'pub-status-' + String(r.id).replace(/[^a-zA-Z0-9_-]/g, '');
       var pubCurrent = normalizeActionValue(r.status || '') || '확인 중';
       var pubOptions = ['확인 중', '양호'];
       if (pubOptions.indexOf(pubCurrent) < 0) pubOptions.unshift(pubCurrent);
       var pubLabelMap = { '확인 중': '확인 중 (주민에게 안 보임)', '양호': '양호 (지도·홈에 공개)' };
-      pubWrap.innerHTML = '<label for="' + pubId + '" style="display:block;font-size:12px;font-weight:500;color:#1a5c4a;margin-bottom:5px">지도 공개 여부</label>'
-        + '<select id="' + pubId + '" style="width:100%;padding:7px 10px;font-size:13px;font-family:\'Noto Sans KR\',sans-serif;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white)">'
+      pubWrap.innerHTML = '<div class="record-publish"><label for="' + pubId + '">지도 공개</label>'
+        + '<select id="' + pubId + '">'
         + pubOptions.map(function(opt) {
             return '<option value="' + escapeHtml(opt) + '"' + (opt === pubCurrent ? ' selected' : '') + '>' + escapeHtml(pubLabelMap[opt] || opt) + '</option>';
           }).join('')
-        + '</select>'
+        + '</select></div>'
         + (reviewById[r.id] ? '<div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--text)">최근 방문 기록이 아직 공개되지 않았어요. 지도에는 ' + escapeHtml(reviewById[r.id].publishedDate) + ' 방문 내용이 보여요.</div>' : '')
         + (!isVerified(r) && keptVisitIds.indexOf(String(r.id)) >= 0 ? '<div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--text)">지금 지도 내용을 그대로 두기로 한 기록이에요. 공개하려면 위에서 「양호」를 골라 주세요.</div>' : '')
-        + '<div class="pub-status-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;min-height:16px;color:#1a5c4a"></div>';
+        + '<div class="pub-status-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;color:#1a5c4a"></div>';
       div.appendChild(pubWrap);
       var pubSelect = pubWrap.querySelector('select');
       var pubMsg = pubWrap.querySelector('.pub-status-msg');
@@ -5591,7 +5598,6 @@ function renderSettingsRecords() {
       var editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'sec-btn primary';
-      editBtn.style.cssText = 'width:100%;margin-top:8px;font-size:12px;padding:7px 8px';
       var editBtnLabel = typeMatches(r, 'monitor') ? '체크리스트 수정' : '신청/추천 수정';
       editBtn.textContent = editBtnLabel;
       editBtn.setAttribute('aria-label', name + ' ' + editBtnLabel);
@@ -5606,59 +5612,27 @@ function renderSettingsRecords() {
         renderEditForm(recordsNow[editingRecordIdx] || r);
         document.getElementById('edit-modal').classList.add('show');
       });
-      div.appendChild(editBtn);
+      actions.appendChild(editBtn);
     }
     if (managerUnlocked && (typeMatches(r, 'monitor') || typeMatches(r, 'apply') || typeMatches(r, 'recommend')) && r.id) {
       var supaDelBtn = document.createElement('button');
       supaDelBtn.type = 'button';
       supaDelBtn.className = 'sec-btn danger';
-      supaDelBtn.style.cssText = 'width:100%;margin-top:8px;font-size:12px;padding:7px 8px';
-      supaDelBtn.textContent = '🗑️ 완전 삭제 (Supabase)';
+      supaDelBtn.textContent = '완전 삭제';
       supaDelBtn.setAttribute('aria-label', name + ' Supabase에서 완전 삭제');
       supaDelBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         deleteRecordInSupabase(normalizedType, r.id, name);
       });
-      div.appendChild(supaDelBtn);
+      actions.appendChild(supaDelBtn);
     }
-    var delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'sec-btn danger';
-    delBtn.style.cssText = 'width:100%;margin-top:8px;font-size:12px;padding:7px 8px';
-    delBtn.textContent = '로컬 기록 삭제';
-    delBtn.setAttribute('aria-label', name + ' 로컬 기록 삭제');
-    delBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      deleteLocalRecord(r.__recordIndex, ts);
-    });
-    div.appendChild(delBtn);
+    div.appendChild(actions);
+    if (photoWrap) div.appendChild(photoWrap);
 
     el.appendChild(div);
   });
 }
 function saveSheetUrl() {}
-
-function deleteLocalRecord(index, timestamp) {
-  var records = getRecords();
-  var target = records[index];
-  var targetName = target ? (target.name || target.place || '이 기록') : '이 기록';
-  if (!target || String(target.timestamp || '') !== String(timestamp || '')) {
-    index = records.findIndex(function(r) { return String(r.timestamp || '') === String(timestamp || ''); });
-    target = records[index];
-    targetName = target ? (target.name || target.place || '이 기록') : targetName;
-  }
-  if (index < 0 || !target) {
-    showToast('settings-toast', '삭제할 로컬 기록을 찾지 못했어요.', 'error');
-    return;
-  }
-  if (!confirm('"' + targetName + '" 로컬 기록을 삭제할까요?\nGoogle 시트의 데이터는 삭제되지 않습니다.')) return;
-  records.splice(index, 1);
-  localStorage.setItem('records', JSON.stringify(records));
-  updateDashboard();
-  renderRecords();
-  renderSettingsRecords();
-  showToast('settings-toast', '로컬 기록을 삭제했어요. 시트 데이터는 유지됩니다.', 'success');
-}
 
 function clearAllData() {
   if (!confirm('로컬 기록을 모두 삭제할까요?\n시트 데이터는 삭제되지 않아요.')) return;
