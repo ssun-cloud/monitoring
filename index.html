@@ -1090,6 +1090,7 @@
       <div id="team-settings-list" style="display:grid;gap:8px;margin-top:10px"></div>
       <button type="button" class="sec-btn" onclick="addTeamSettingsRow()">팀 추가</button>
       <button type="button" class="sec-btn primary" onclick="saveTeamSettings()">팀 설정 저장</button>
+      <p id="team-settings-notice" role="status" style="font-size:14px;line-height:1.6;margin:10px 0 0"></p>
       <div id="team-settings-toast" class="toast"></div>
     </div>
     <div class="card">
@@ -1149,7 +1150,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.2';
+const APP_VERSION = '2026-12-25.3';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1187,57 +1188,76 @@ let APP_SETTINGS = {
   teams: []
 };
 
+// 팀 설정은 Supabase에 저장합니다. (메일 알림만 예전 Apps Script를 씁니다)
+// supabase: Supabase에서 불러옴 / old: 아직 옮기지 않아 예전 스크립트에서 불러옴 / error: 불러오지 못함 / none: 로그인 전
+let teamSettingsSource = 'none';
 async function loadAppSettings(force) {
   if (appSettingsPromise && !force) return appSettingsPromise;
+  // 담당자 권한이 상위이므로, 둘 다 로그인한 경우 담당자 비밀번호로 불러옵니다.
+  const isManager = managerUnlocked && !!managerSessionPin;
+  const pin = isManager ? managerSessionPin : (monitorUnlocked ? monitorSessionPin : '');
+  // 로그인 전에는 팀원 이름을 요청하지 않습니다. 로그인하면 다시 불러옵니다.
+  if (!pin) return TEAMS;
 
-  appSettingsPromise = (async function() {
-    let data = null;
-
+  const request = (async function() {
+    await null;
+    let settings = null, source = 'error';
     try {
-      // 담당자 권한이 상위이므로, 둘 다 true인 경우 담당자 설정을 우선 조회합니다.
-      if (managerUnlocked && managerSessionPin) {
-        data = await postSheetData({ type: 'getSettings', managerPin: managerSessionPin });
-      } else if (monitorUnlocked && monitorSessionPin) {
-        data = await postSheetData({ type: 'getSettings', monitorPin: monitorSessionPin });
+      const result = await _supabase.rpc('get_team_settings', { pin_input: pin });
+      if (result.error) throw new Error(result.error.message);
+      if (result.data && result.data.teamsByYear) {
+        settings = result.data;
+        source = 'supabase';
+      } else {
+        // Supabase에 아직 저장한 적이 없으면 예전 스크립트의 설정을 보여 줍니다.
+        const old = await postSheetData(isManager ? { type: 'getSettings', managerPin: pin } : { type: 'getSettings', monitorPin: pin });
+        if (old && old.result === 'ok' && old.settings) {
+          settings = old.settings;
+          source = 'old';
+        }
       }
     } catch(e) {
-      console.warn('인증 설정 불러오기 실패:', e);
+      console.warn('팀 설정 불러오기 실패:', e);
     }
 
-    if (!data || data.result !== 'ok') {
-      try {
-        const res = await fetch(SCRIPT_URL + '?type=settings', { cache: 'no-store' });
-        data = await res.json();
-      } catch(e) {
-        console.warn('공개 설정 불러오기 실패:', e);
-      }
-    }
-
-    if (data && data.result === 'ok' && data.settings) {
+    // 불러오는 사이에 새로 요청했거나 로그아웃했으면 이 결과는 쓰지 않습니다.
+    if (appSettingsPromise !== request) return TEAMS;
+    teamSettingsSource = source;
+    if (settings) {
+      const activeYear = String(settings.activeYear || new Date().getFullYear());
+      const teamsByYear = settings.teamsByYear || {};
       APP_SETTINGS = {
-        activeYear: data.settings.activeYear || String(new Date().getFullYear()),
-        teamsByYear: data.settings.teamsByYear || {},
-        teams: Array.isArray(data.settings.teams) ? data.settings.teams : []
+        activeYear: activeYear,
+        teamsByYear: teamsByYear,
+        teams: Array.isArray(settings.teams) ? settings.teams : (Array.isArray(teamsByYear[activeYear]) ? teamsByYear[activeYear] : [])
       };
 
       if (APP_SETTINGS.teams.length) {
         TEAMS = APP_SETTINGS.teams;
         localStorage.setItem('appTeams', JSON.stringify(TEAMS));
       }
+    } else {
+      // 실패한 결과는 기억해 두지 않아, 다음에 다시 시도합니다.
+      appSettingsPromise = null;
     }
 
     return TEAMS;
   })();
 
-  return appSettingsPromise;
+  appSettingsPromise = request;
+  return request;
 }
 
 let lastPinCheckNetworkError = false;
 async function verifyPin(pinType, pin) {
   lastPinCheckNetworkError = false;
   try {
-    const data = await postSheetData({ type: 'checkPin', pinType: pinType, pin: pin }, 15000);
-    if (data && data.result === 'ok' && typeof data.valid === 'boolean') return data.valid;
+    // 비밀번호는 Supabase에서만 확인합니다. 15초 안에 답이 없으면 연결 오류로 안내합니다.
+    let timer;
+    const timeout = new Promise(function(resolve, reject) { timer = setTimeout(function() { reject(new Error('timeout')); }, 15000); });
+    const result = await Promise.race([_supabase.rpc('check_app_pin', { pin_type: pinType, pin_input: pin }), timeout])
+      .finally(function() { clearTimeout(timer); });
+    if (result && !result.error && typeof result.data === 'boolean') return result.data;
     lastPinCheckNetworkError = true;
   } catch(e) {
     console.warn('서버 비밀번호 확인 실패:', e);
@@ -1550,6 +1570,7 @@ async function checkPin() {
       resetManagerPinInput();
       managerUnlocked = true;
       managerSessionPin = managerPin;
+      appSettingsPromise = null; // 담당자 권한으로 팀 설정을 다시 불러옵니다.
       // 담당자 권한은 모니터링단보다 상위 권한입니다. 모니터링단 로그인 상태는 그대로 유지합니다.
       // 단, 담당자 권한 자체는 sessionStorage에 저장하지 않아 새로고침 시 자동으로 풀립니다.
       saveAuthSession();
@@ -1586,6 +1607,7 @@ async function checkPin() {
       } else {
         monitorUnlocked = true;
         monitorSessionPin = pinValue;
+        appSettingsPromise = null; // 로그인했으니 팀 설정을 다시 불러옵니다.
         saveAuthSession();
         lastSheetSyncAt = 0;
         console.log('[권한] mode=monitor');
@@ -4941,6 +4963,12 @@ async function renderTeamSettings(yearOverride) {
   var list = document.getElementById('team-settings-list');
   if (!card || !yearInput || !list) return;
   await loadAppSettings(managerUnlocked || monitorUnlocked);
+  var notice = document.getElementById('team-settings-notice');
+  if (notice) {
+    notice.textContent = !managerUnlocked ? '' :
+      teamSettingsSource === 'old' ? '예전 저장소에서 불러온 팀 설정이에요. 내용을 확인하고 「팀 설정 저장」을 한 번 눌러 주세요. 그러면 새 저장소로 옮겨져요.' :
+      teamSettingsSource === 'error' ? '팀 설정을 불러오지 못했어요. 지금 보이는 내용은 실제와 다를 수 있으니, 저장하지 말고 새로고침해 주세요.' : '';
+  }
   var year = String(yearOverride || (APP_SETTINGS && APP_SETTINGS.activeYear) || new Date().getFullYear());
   yearInput.value = year;
   list.innerHTML = '';
@@ -4976,8 +5004,13 @@ async function saveTeamSettings() {
   }
   try {
     var settings = collectTeamSettings();
-    var data = await postSheetData({ type: 'saveSettings', managerPin: managerSessionPin, settings: settings });
-    if (!data || data.result !== 'ok') throw new Error((data && data.message) || 'settings-save-failed');
+    if (teamSettingsSource !== 'supabase' && teamSettingsSource !== 'old' &&
+        !confirm('팀 설정을 불러오지 못한 상태예요. 지금 보이는 내용으로 저장할까요?\n\n잘 모르겠으면 「취소」를 누르고 새로고침해 주세요.')) return;
+    var result = await _supabase.rpc('save_team_settings', { pin_input: managerSessionPin, new_settings: settings });
+    if (result.error) {
+      console.error('[팀 설정] 저장 오류:', result.error.message);
+      throw new Error('팀 설정을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    }
     appSettingsPromise = null;
     await loadAppSettings(true);
     await renderTeamSettings();
