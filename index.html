@@ -1140,10 +1140,9 @@
 <script>
 // ── 설정 ──────────────────────────────────────────
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
-const FALLBACK_MONITOR_PIN  = '';   // 서버 확인 실패 시 열지 않음
-const FALLBACK_MANAGER_PIN  = '';   // 서버 확인 실패 시 열지 않음
+// 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-09-19.1';
+const APP_VERSION = '2026-12-25.1';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1237,7 +1236,7 @@ async function verifyPin(pinType, pin) {
     console.warn('서버 비밀번호 확인 실패:', e);
     lastPinCheckNetworkError = true;
   }
-  return pinType === 'manager' ? pin === FALLBACK_MANAGER_PIN : pin === FALLBACK_MONITOR_PIN;
+  return false;
 }
 
 // ── 본문으로 바로가기 ─────────────────────────────
@@ -2028,7 +2027,7 @@ async function updateRecentMonitorRecordInSupabase(record) {
     p_r_ramp: record.r2 || '',
     p_r_toilet: record.r3 || '',
     p_r_signage: record.r4 || '',
-    p_action_required: getRecordAction(record),
+    p_action_required: record.action || '',
     p_comment: record.comment || '',
     p_extra_notes: record.extras || '',
     p_recorder: record.author || record.recorder || '',
@@ -2407,7 +2406,7 @@ function loadJournalStores() {
     return members.some(function(m) { return (r.team_members || r.author || r.recorder || '').includes(m); });
   });
   if (!records.length) {
-    wrap.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">' + date + '에 ' + teamName + '의 모니터링 기록이 없어요. 직접 추가할 수 있어요.</p>';
+    wrap.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">' + escapeHtml(date) + '에 ' + escapeHtml(teamName) + '의 모니터링 기록이 없어요. 직접 추가할 수 있어요.</p>';
     return;
   }
   // 지도 색 규칙과 동일하게 맞춥니다. (빨강=지원 검토 필요 / 주황=재방문 필요 / 초록=확인 완료)
@@ -2417,15 +2416,15 @@ function loadJournalStores() {
     var photoHtml = '';
     if (r.photoLinks) {
       var links = r.photoLinks.split('\n').filter(Boolean);
-      links.forEach(function(url, i) {
-        photoHtml += '<a href="' + url + '" target="_blank" rel="noopener" class="journal-photo-link" aria-label="' + (r.name||'') + ' 사진 ' + (i+1) + ' 열기">📷' + (i+1) + '</a>';
+      links.filter(function(url) { return /^https?:\/\//i.test(url); }).forEach(function(url, i) {
+        photoHtml += '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener" class="journal-photo-link" aria-label="' + escapeHtml(r.name||'') + ' 사진 ' + (i+1) + ' 열기">📷' + (i+1) + '</a>';
       });
     }
     html += '<div style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border)">'
       + '<div style="display:flex;align-items:center;gap:8px">'
       + '<span style="width:8px;height:8px;border-radius:50%;background:' + actionColor(r.action) + ';flex-shrink:0"></span>'
-      + '<div><div style="font-size:14px;font-weight:500">' + (r.name||'') + '</div>'
-      + '<div style="font-size:12px;color:var(--text-muted)">' + (r.addr||'') + (r.action?' · '+r.action:'') + (r.team_name?' · '+r.team_name:(r.author?' · '+r.author:'')) + '</div>'
+      + '<div><div style="font-size:14px;font-weight:500">' + escapeHtml(r.name||'') + '</div>'
+      + '<div style="font-size:12px;color:var(--text-muted)">' + escapeHtml((r.addr||'') + (r.action?' · '+r.action:'') + (r.team_name?' · '+r.team_name:(r.author?' · '+r.author:''))) + '</div>'
       + (photoHtml ? '<div>' + photoHtml + '</div>' : '')
       + '</div></div></div>';
   });
@@ -2542,11 +2541,11 @@ function renderJournalList() {
   el.innerHTML = journals.map(function(j) {
     return '<div class="journal-item">'
       + '<div class="journal-item-header">'
-      + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + (j.date||'') + (j.time?' '+j.time:'') + '</span>'
-      + '<span class="journal-item-team"><span aria-hidden="true">👥</span> ' + (j.team||'') + (j.author?' ('+j.author+')':'') + '</span>'
+      + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + escapeHtml((j.date||'') + (j.time?' '+j.time:'')) + '</span>'
+      + '<span class="journal-item-team"><span aria-hidden="true">👥</span> ' + escapeHtml((j.team||'') + (j.author?' ('+j.author+')':'')) + '</span>'
       + '</div>'
       + '<div class="journal-item-stores"><span aria-hidden="true">🏪</span> ' + escapeHtml(getJournalStoreListText(j) || '상점 정보 없음') + '</div>'
-      + (j.memo ? '<div class="journal-item-memo"><span aria-hidden="true">💬</span> ' + j.memo + '</div>' : '')
+      + (j.memo ? '<div class="journal-item-memo"><span aria-hidden="true">💬</span> ' + escapeHtml(j.memo) + '</div>' : '')
       + '</div>';
   }).join('');
 }
@@ -2683,11 +2682,13 @@ function renderMyRecommendations() {
   }).join('');
 }
 let myRecEditIdx = null;
+let myRecEditToken = '';
 function openMyRecEditModal(i) {
   var list = getMyRecommendations();
   var r = list[i];
   if (!r) return;
   myRecEditIdx = i;
+  myRecEditToken = r.edit_token || '';
   document.getElementById('mre_name').value = r.name || '';
   document.getElementById('mre_addr').value = r.addr || '';
   document.getElementById('mre_items').value = r.items || '';
@@ -2703,6 +2704,8 @@ function closeMyRecEditModal(e) {
 async function saveMyRecommendationEdit() {
   if (myRecEditIdx === null) return;
   var list = getMyRecommendations();
+  // 다른 탭에서 추천을 더 냈어도 처음 고른 추천을 찾습니다.
+  myRecEditIdx = myRecEditToken ? list.findIndex(function(x) { return x.edit_token === myRecEditToken; }) : -1;
   var r = list[myRecEditIdx];
   if (!r || !r.edit_token) { showToast('my-rec-edit-toast', '이 기록은 수정 기능이 준비되지 않았어요.', 'error'); return; }
   var newName = document.getElementById('mre_name').value.trim();
@@ -3126,7 +3129,7 @@ function renderTypeChart(records) {
   el.innerHTML = entries.map(([label, count]) => `
     <div class="chart-row">
       <div class="chart-label">
-        <span>${label}</span>
+        <span>${escapeHtml(label)}</span>
         <span>${count}</span>
       </div>
       <div class="chart-bar-bg">
@@ -3148,9 +3151,9 @@ function renderGoodCases(records) {
   }
   el.innerHTML = goodCases.map(r => `
     <div class="good-case-item">
-      <div class="good-case-name"><span aria-hidden="true">⭐</span> ${r.name}</div>
-      <div class="good-case-comment">${r.comment || ''}</div>
-      <div class="good-case-meta">${r.addr} · ${r.author || ''} · ${r.date || ''}</div>
+      <div class="good-case-name"><span aria-hidden="true">⭐</span> ${escapeHtml(r.name)}</div>
+      <div class="good-case-comment">${escapeHtml(r.comment || '')}</div>
+      <div class="good-case-meta">${escapeHtml(r.addr)} · ${escapeHtml(r.author || '')} · ${escapeHtml(r.date || '')}</div>
     </div>`).join('');
 }
 
@@ -3209,9 +3212,9 @@ function searchPlace() {
       item.setAttribute('tabindex', '0');
       item.setAttribute('aria-label', place.place_name + ' ' + place.road_address_name);
       item.innerHTML =
-        '<div class="place-category">' + (place.category_name ? place.category_name.split(' > ').pop() : '') + '</div>' +
-        '<div class="place-name">' + place.place_name + '</div>' +
-        '<div class="place-addr">' + (place.road_address_name || place.address_name) + '</div>';
+        '<div class="place-category">' + escapeHtml(place.category_name ? place.category_name.split(' > ').pop() : '') + '</div>' +
+        '<div class="place-name">' + escapeHtml(place.place_name) + '</div>' +
+        '<div class="place-addr">' + escapeHtml(place.road_address_name || place.address_name) + '</div>';
       item.onclick = function() { selectPlace(place); };
       item.onkeydown = function(e) { if (e.key === 'Enter') selectPlace(place); };
       listEl.appendChild(item);
@@ -3332,7 +3335,7 @@ function existingSupplyDetailHtml(extras) {
   var segments = existingSupplySegments(extras);
   if (!segments.length) return '';
   var rows = segments.map(function(seg) {
-    return '<div><strong>' + seg.label + '</strong>: ' + seg.value + '</div>';
+    return '<div><strong>' + escapeHtml(seg.label) + '</strong>: ' + escapeHtml(seg.value) + '</div>';
   }).join('');
   return '<div class="detail-row"><span class="detail-label">기존 보급처</span><span class="detail-value">' + rows + '</span></div>';
 }
@@ -3348,7 +3351,7 @@ function comfortStoreDetailHtml(extras) {
   var segments = comfortStoreSegments(extras);
   if (!segments.length) return '';
   var rows = segments.map(function(seg) {
-    return '<div><strong>' + seg.label + '</strong>: ' + seg.value + '</div>';
+    return '<div><strong>' + escapeHtml(seg.label) + '</strong>: ' + escapeHtml(seg.value) + '</div>';
   }).join('');
   return '<div class="detail-row"><span class="detail-label">이용하기 편한 상점 확인</span><span class="detail-value">' + rows + '</span></div>';
 }
@@ -3363,7 +3366,7 @@ function supportNeededDetailHtml(extras) {
   var segments = supportNeededSegments(extras);
   if (!segments.length) return '';
   var rows = segments.map(function(seg) {
-    return '<div><strong>' + seg.label + '</strong>: ' + seg.value + '</div>';
+    return '<div><strong>' + escapeHtml(seg.label) + '</strong>: ' + escapeHtml(seg.value) + '</div>';
   }).join('');
   return '<div class="detail-row"><span class="detail-label">지원이 필요한 상점 확인</span><span class="detail-value">' + rows + '</span></div>';
 }
@@ -3484,9 +3487,9 @@ function recordCard(r, idx) {
   const typeTag = r.type === 'apply'
     ? '<span class="tag tag-apply">보급 신청</span>'
     : '<span class="tag tag-monitor">모니터링</span>';
-  const actionTag = isSupportReviewAction(r.action) ? `<span class="tag tag-action">${r.action}</span>`
-    : isCompleteAction(r.action) ? `<span class="tag tag-good">${r.action}</span>`
-    : isRevisitAction(r.action) ? `<span class="tag tag-fair">${r.action}</span>`
+  const actionTag = isSupportReviewAction(r.action) ? `<span class="tag tag-action">${escapeHtml(r.action)}</span>`
+    : isCompleteAction(r.action) ? `<span class="tag tag-good">${escapeHtml(r.action)}</span>`
+    : isRevisitAction(r.action) ? `<span class="tag tag-fair">${escapeHtml(r.action)}</span>`
     : r.action === '신청 접수' ? '<span class="tag tag-apply">신청 접수</span>'
     : r.action === '검토 중' ? '<span class="tag" style="background:#f3e8ff;color:#7c3aed">검토 중</span>'
     : r.action === '보급 완료' ? '<span class="tag tag-good">보급 완료 <span aria-hidden="true">✓</span></span>'
@@ -3496,26 +3499,26 @@ function recordCard(r, idx) {
   const summaryText = r.type === 'monitor'
     ? (visitSummary ? '방문 목적: ' + visitSummary : '')
     : r.items;
-  const itemsTag = summaryText ? `<span class="tag" style="background:#f0fdf4;color:#166534">${summaryText}</span>` : '';
+  const itemsTag = summaryText ? `<span class="tag" style="background:#f0fdf4;color:#166534">${escapeHtml(summaryText)}</span>` : '';
 
   // 상세 내용 (신청 / 모니터링 구분)
   let detail = '';
   if (r.type === 'apply') {
     detail = `
-      ${r.items ? `<div class="detail-row"><span class="detail-label">신청 항목</span><span class="detail-value">${r.items}</span></div>` : ''}
-      ${r.action ? `<div class="detail-row"><span class="detail-label">진행 상태</span><span class="detail-value">${r.action}</span></div>` : ''}
+      ${r.items ? `<div class="detail-row"><span class="detail-label">신청 항목</span><span class="detail-value">${escapeHtml(r.items)}</span></div>` : ''}
+      ${r.action ? `<div class="detail-row"><span class="detail-label">진행 상태</span><span class="detail-value">${escapeHtml(r.action)}</span></div>` : ''}
       ${managerUnlocked
         ? (r.applicant || r.applyname
-            ? `<div class="detail-row"><span class="detail-label">신청자</span><span class="detail-value">${r.applicant || r.applyname}</span></div>`
+            ? `<div class="detail-row"><span class="detail-label">신청자</span><span class="detail-value">${escapeHtml(r.applicant || r.applyname)}</span></div>`
             : '')
           + (r.phone
-            ? `<div class="detail-row"><span class="detail-label">연락처</span><span class="detail-value">${r.phone}</span></div>`
+            ? `<div class="detail-row"><span class="detail-label">연락처</span><span class="detail-value">${escapeHtml(r.phone)}</span></div>`
             : '')
           + (r.memo
-            ? `<div class="detail-row"><span class="detail-label">메모</span><span class="detail-value">${r.memo}</span></div>`
+            ? `<div class="detail-row"><span class="detail-label">메모</span><span class="detail-value">${escapeHtml(r.memo)}</span></div>`
             : '')
           + (r.intro
-            ? `<div class="detail-row"><span class="detail-label">한줄소개</span><span class="detail-value">${r.intro}</span></div>`
+            ? `<div class="detail-row"><span class="detail-label">한줄소개</span><span class="detail-value">${escapeHtml(r.intro)}</span></div>`
             : '')
         : '<div class="detail-row"><span style="font-size:12px;color:var(--text-muted)">신청자·연락처는 담당자만 볼 수 있어요</span></div>'
       }
@@ -3534,22 +3537,22 @@ function recordCard(r, idx) {
     const comfortStoreDetail = comfortStoreDetailHtml(monitorExtras);
     const supportNeededDetail = supportNeededDetailHtml(monitorExtras);
     detail = `
-      ${r.date ? `<div class="detail-row"><span class="detail-label">점검 날짜</span><span class="detail-value">${r.date}</span></div>` : ''}
-      ${visitPurpose ? `<div class="detail-row"><span class="detail-label">방문 목적</span><span class="detail-value">${visitPurpose}</span></div>` : ''}
+      ${r.date ? `<div class="detail-row"><span class="detail-label">점검 날짜</span><span class="detail-value">${escapeHtml(r.date)}</span></div>` : ''}
+      ${visitPurpose ? `<div class="detail-row"><span class="detail-label">방문 목적</span><span class="detail-value">${escapeHtml(visitPurpose)}</span></div>` : ''}
       ${existingSupplyDetail}
       ${comfortStoreDetail}
       ${supportNeededDetail}
-      ${ratings ? `<div class="detail-row"><span class="detail-label">항목 평가</span><span class="detail-value">${ratings}</span></div>` : ''}
-      ${r.comment ? `<div class="detail-row"><span class="detail-label">종합 의견</span><span class="detail-value">${r.comment}</span></div>` : ''}
-      ${extraDetails ? `<div class="detail-row"><span class="detail-label">추가 확인</span><span class="detail-value">${extraDetails}</span></div>` : ''}
+      ${ratings ? `<div class="detail-row"><span class="detail-label">항목 평가</span><span class="detail-value">${escapeHtml(ratings)}</span></div>` : ''}
+      ${r.comment ? `<div class="detail-row"><span class="detail-label">종합 의견</span><span class="detail-value">${escapeHtml(r.comment)}</span></div>` : ''}
+      ${extraDetails ? `<div class="detail-row"><span class="detail-label">추가 확인</span><span class="detail-value">${escapeHtml(extraDetails)}</span></div>` : ''}
       ${(monitorUnlocked || managerUnlocked)
         ? (r.team_name || r.recorder || r.author
-            ? `<div class="detail-row"><span class="detail-label">활동 팀</span><span class="detail-value">${r.team_name || r.recorder || r.author}</span></div>`
+            ? `<div class="detail-row"><span class="detail-label">활동 팀</span><span class="detail-value">${escapeHtml(r.team_name || r.recorder || r.author)}</span></div>`
             : '')
         : '<div class="detail-row"><span style="font-size:12px;color:var(--text-muted)">활동 팀은 모니터링단·담당자만 볼 수 있어요</span></div>'
       }
       ${(monitorUnlocked || managerUnlocked) && r.id
-        ? `<div class="photo-view-wrap" data-record-id="${r.id}" data-loaded="false"
+        ? `<div class="photo-view-wrap" data-record-id="${escapeHtml(r.id)}" data-loaded="false"
              style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
              <div style="font-size:12px;color:var(--text-muted)">사진 불러오는 중...</div>
            </div>`
@@ -3558,15 +3561,15 @@ function recordCard(r, idx) {
     `;
   }
 
-  return `<div class="record-item" data-ts="${r.timestamp}" onclick="toggleDetail('detail-${idx}', this)">
+  return `<div class="record-item" data-ts="${escapeHtml(r.timestamp)}" onclick="toggleDetail('detail-${idx}', this)">
     <div class="rec-top">
-      <span class="rec-name">${r.name}</span>
+      <span class="rec-name">${escapeHtml(r.name)}</span>
       <div style="display:flex;align-items:center;gap:4px;margin-left:auto">
-        ${managerUnlocked && (r.type === 'monitor' || r.type === 'apply' || r.type === 'recommend') ? `<button class="edit-btn" onclick="openEditModal(event, '${idx}')"><span aria-hidden="true">✏️</span> 수정</button>` : ''}
+        ${managerUnlocked && (r.type === 'monitor' || r.type === 'apply' || r.type === 'recommend') ? `<button class="edit-btn" data-record-id="${escapeHtml(r.id || '')}" data-record-type="${escapeHtml(r.type || '')}" onclick="openEditModal(event, '${idx}')"><span aria-hidden="true">✏️</span> 수정</button>` : ''}
         <span class="rec-toggle" id="toggle-${idx}">▼ 상세</span>
       </div>
     </div>
-    <div class="rec-addr">${r.addr}</div>
+    <div class="rec-addr">${escapeHtml(r.addr)}</div>
     <div class="rec-tags">${typeTag}${actionTag}${itemsTag}</div>
     <div class="record-detail" id="detail-${idx}">
       ${detail}
@@ -3654,8 +3657,8 @@ async function loadPhotosByRecordId(recordId, container) {
       '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">사진 ' + validUrls.length + '장</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
       validUrls.map(function(url) {
-        return '<a href="' + url + '" target="_blank" rel="noopener">' +
-          '<img src="' + url + '" alt="모니터링 사진"' +
+        return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' +
+          '<img src="' + escapeHtml(url) + '" alt="모니터링 사진"' +
           ' style="width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"' +
           ' onerror="this.parentElement.style.display=\'none\'">' +
           '</a>';
@@ -3731,6 +3734,10 @@ async function uploadEditPhotos(recordId, files) {
 }
 
 let editingRecordIdx = null;
+// 수정 대상은 목록 순서가 아니라 기록 고유 번호(ID)로 기억합니다. (수정 중에 목록이 바뀌어도 다른 기록을 덮어쓰지 않게)
+let editingRecordId = '';
+let editingRecordType = '';
+let editingJournalSourceIds = [];
 let editingMode = 'record';
 let editingJournalSourceIndexes = [];
 let editingJournalGroup = null;
@@ -3752,32 +3759,38 @@ function openEditModal(e, idx) {
   let filtered = records;
   if (filterType) filtered = filtered.filter(r => r.type === filterType);
   if (filterAction) filtered = filtered.filter(r => actionMatches(r, filterAction));
-  const rec = filtered[num] || records[num];
+  const clickedData = (e.currentTarget && e.currentTarget.dataset) || {};
+  const clickedId = clickedData.recordId;
+  const rec = clickedId
+    ? records.find(r => String(r.id || '') === clickedId && (r.type || '') === clickedData.recordType)
+    : (filtered[num] || records[num]);
   // 실제 records에서 인덱스 찾기
   editingRecordIdx = records.indexOf(rec);
-  if (editingRecordIdx === -1) return;
+  if (editingRecordIdx === -1) { alert('수정할 기록을 찾지 못했어요. 최신 기록을 다시 불러온 뒤 시도해 주세요.'); return; }
   renderEditForm(rec);
   document.getElementById('edit-modal').classList.add('show');
 }
 
 function renderEditForm(r) {
   const body = document.getElementById('edit-form-body');
+  editingRecordId = String(r.id || '');
+  editingRecordType = r.type || '';
   if (r.type === 'apply') {
     const editAction = getRecordAction(r) || '신청 접수';
     body.innerHTML = `
-      <div class="field"><label class="field-label" for="ef_name">상호명</label><input type="text" id="ef_name" value="${r.name || ''}" /></div>
+      <div class="field"><label class="field-label" for="ef_name">상호명</label><input type="text" id="ef_name" value="${escapeHtml(r.name || '')}" /></div>
       <div class="field"><label class="field-label" for="ef_addr">주소</label>
         <div style="display:flex;gap:8px">
-          <input type="text" id="ef_addr" value="${r.addr || ''}" placeholder="주소를 확인해서 입력해 주세요" style="flex:1" />
+          <input type="text" id="ef_addr" value="${escapeHtml(r.addr || '')}" placeholder="주소를 확인해서 입력해 주세요" style="flex:1" />
           <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
-        <input type="hidden" id="ef_lat" value="${r.lat || ''}" />
-        <input type="hidden" id="ef_lng" value="${r.lng || ''}" />
-        <input type="hidden" id="ef_place_id" value="${r.place_id || ''}" />
+        <input type="hidden" id="ef_lat" value="${escapeHtml(r.lat || '')}" />
+        <input type="hidden" id="ef_lng" value="${escapeHtml(r.lng || '')}" />
+        <input type="hidden" id="ef_place_id" value="${escapeHtml(r.place_id || '')}" />
       </div>
-      <div class="field"><label class="field-label" for="ef_items">신청 항목</label><input type="text" id="ef_items" value="${r.items || ''}" /></div>
-      <div class="field"><label class="field-label" for="ef_phone">연락처</label><input type="tel" id="ef_phone" value="${r.phone || ''}" /></div>
-      <div class="field"><label class="field-label" for="ef_memo">요청 메모</label><textarea id="ef_memo">${r.memo || ''}</textarea></div>
+      <div class="field"><label class="field-label" for="ef_items">신청 항목</label><input type="text" id="ef_items" value="${escapeHtml(r.items || '')}" /></div>
+      <div class="field"><label class="field-label" for="ef_phone">연락처</label><input type="tel" id="ef_phone" value="${escapeHtml(r.phone || '')}" /></div>
+      <div class="field"><label class="field-label" for="ef_memo">요청 메모</label><textarea id="ef_memo">${escapeHtml(r.memo || '')}</textarea></div>
       <div class="field"><label class="field-label" for="ef_status">진행 상태</label>
         <select id="ef_status" aria-label="신청 진행 상태">
           <option value="신청 접수" ${editAction==='신청 접수'?'selected':''}>신청 접수</option>
@@ -3790,19 +3803,19 @@ function renderEditForm(r) {
   } else if (r.type === 'recommend') {
     const editAction = getRecordAction(r) || '추천';
     body.innerHTML = `
-      <div class="field"><label class="field-label" for="ef_name">상호명</label><input type="text" id="ef_name" value="${r.name || ''}" /></div>
+      <div class="field"><label class="field-label" for="ef_name">상호명</label><input type="text" id="ef_name" value="${escapeHtml(r.name || '')}" /></div>
       <div class="field"><label class="field-label" for="ef_addr">주소</label>
         <div style="display:flex;gap:8px">
-          <input type="text" id="ef_addr" value="${r.addr || ''}" placeholder="주소를 확인해서 입력해 주세요" style="flex:1" />
+          <input type="text" id="ef_addr" value="${escapeHtml(r.addr || '')}" placeholder="주소를 확인해서 입력해 주세요" style="flex:1" />
           <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
-        <input type="hidden" id="ef_lat" value="${r.lat || ''}" />
-        <input type="hidden" id="ef_lng" value="${r.lng || ''}" />
-        <input type="hidden" id="ef_place_id" value="${r.place_id || ''}" />
+        <input type="hidden" id="ef_lat" value="${escapeHtml(r.lat || '')}" />
+        <input type="hidden" id="ef_lng" value="${escapeHtml(r.lng || '')}" />
+        <input type="hidden" id="ef_place_id" value="${escapeHtml(r.place_id || '')}" />
       </div>
-      <div class="field"><label class="field-label" for="ef_items">좋은 점</label><input type="text" id="ef_items" value="${r.items || ''}" /></div>
-      <div class="field"><label class="field-label" for="ef_phone">연락처</label><input type="tel" id="ef_phone" value="${r.phone || ''}" /></div>
-      <div class="field"><label class="field-label" for="ef_memo">한줄소개</label><textarea id="ef_memo">${r.intro || ''}</textarea></div>
+      <div class="field"><label class="field-label" for="ef_items">좋은 점</label><input type="text" id="ef_items" value="${escapeHtml(r.items || '')}" /></div>
+      <div class="field"><label class="field-label" for="ef_phone">연락처</label><input type="tel" id="ef_phone" value="${escapeHtml(r.phone || '')}" /></div>
+      <div class="field"><label class="field-label" for="ef_memo">한줄소개</label><textarea id="ef_memo">${escapeHtml(r.intro || '')}</textarea></div>
       <div class="field"><label class="field-label" for="ef_status">진행 상태</label>
         <select id="ef_status" aria-label="추천 진행 상태">
           <option value="추천" ${editAction==='추천'?'selected':''}>추천 접수</option>
@@ -3813,9 +3826,16 @@ function renderEditForm(r) {
       </div>
     `;
   } else {
-    const ratingOptions = (id, val) => ['좋음','보통','미흡'].map(v =>
-      `<option value="${v}" ${val===v?'selected':''}>${v}</option>`).join('');
-    const editAction = getRecordAction(r);
+    // 비어 있는 평가·판단은 「미확인」「미선택」으로 보여 줍니다. (예전에는 첫 항목인 '좋음'으로 바뀌어 저장됐어요)
+    // 목록에 없는 예전 값도 그대로 보이고 그대로 저장되도록 선택지에 더합니다.
+    const optionsWithBlank = (values, val, blankLabel) => {
+      const cur = String(val || '');
+      const all = cur && values.indexOf(cur) < 0 ? values.concat(cur) : values;
+      return `<option value="" ${cur ? '' : 'selected'}>${blankLabel}</option>`
+        + all.map(v => `<option value="${escapeHtml(v)}" ${cur === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+    };
+    const ratingOptions = (id, val) => optionsWithBlank(['좋음','보통','미흡'], val, '미확인');
+    const editAction = normalizeActionValue(r.action_raw !== undefined ? r.action_raw : r.action);
     const editIsPersonal = (r.team_name || '') === '개인 수시 확인';
     const editTeamNames = (function() {
       var names = teamsForActiveYear().map(function(t) { return t.name; });
@@ -3824,20 +3844,20 @@ function renderEditForm(r) {
       return names;
     })();
     const editTeamOptions = '<option value="">-- 팀을 선택하세요 --</option>' + editTeamNames.map(function(n) {
-      return '<option value="' + n + '"' + (!editIsPersonal && n === r.team_name ? ' selected' : '') + '>' + n + '</option>';
+      return '<option value="' + escapeHtml(n) + '"' + (!editIsPersonal && n === r.team_name ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
     }).join('');
     body.innerHTML = `
-      <div class="field"><label class="field-label" for="ef_name">장소명</label><input type="text" id="ef_name" value="${r.name || ''}" /></div>
+      <div class="field"><label class="field-label" for="ef_name">장소명</label><input type="text" id="ef_name" value="${escapeHtml(r.name || '')}" /></div>
       <div class="field"><label class="field-label" for="ef_addr">주소</label>
         <div style="display:flex;gap:8px">
-          <input type="text" id="ef_addr" value="${r.addr || ''}" style="flex:1" />
+          <input type="text" id="ef_addr" value="${escapeHtml(r.addr || '')}" style="flex:1" />
           <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
-        <input type="hidden" id="ef_lat" value="${r.lat || ''}" />
-        <input type="hidden" id="ef_lng" value="${r.lng || ''}" />
-        <input type="hidden" id="ef_place_id" value="${r.place_id || ''}" />
+        <input type="hidden" id="ef_lat" value="${escapeHtml(r.lat || '')}" />
+        <input type="hidden" id="ef_lng" value="${escapeHtml(r.lng || '')}" />
+        <input type="hidden" id="ef_place_id" value="${escapeHtml(r.place_id || '')}" />
       </div>
-      <div class="field"><label class="field-label" for="ef_date">점검 날짜</label><input type="date" id="ef_date" value="${r.date || ''}" /></div>
+      <div class="field"><label class="field-label" for="ef_date">점검 날짜</label><input type="date" id="ef_date" value="${escapeHtml(r.date || '')}" /></div>
       <div class="field"><label class="field-label" for="ef_activity_kind">활동 구분</label>
         <select id="ef_activity_kind" onchange="updateEditActivityKind()" aria-label="활동 구분 선택">
           <option value="team" ${editIsPersonal?'':'selected'}>팀 활동</option>
@@ -3848,7 +3868,7 @@ function renderEditForm(r) {
         <select id="ef_team" aria-label="활동 팀 선택">${editTeamOptions}</select>
       </div>
       <div class="field" id="ef_personal_field" style="${editIsPersonal?'':'display:none'}"><label class="field-label" for="ef_personal_name">확인한 사람 이름</label>
-        <input type="text" id="ef_personal_name" value="${editIsPersonal ? (r.recorder || r.author || r.team_members || '') : ''}" placeholder="예) 홍길동" aria-label="확인한 사람 이름" />
+        <input type="text" id="ef_personal_name" value="${escapeHtml(editIsPersonal ? (r.recorder || r.author || r.team_members || '') : '')}" placeholder="예) 홍길동" aria-label="확인한 사람 이름" />
       </div>
       <div class="field"><label class="field-label" for="ef_r2">경사로</label><select id="ef_r2" aria-label="경사로 평가">${ratingOptions('r2',r.r2)}</select></div>
       <div class="field"><label class="field-label" for="ef_r4">실내이동</label><select id="ef_r4" aria-label="실내 이동 및 이용 편의 평가">${ratingOptions('r4',r.r4)}</select></div>
@@ -3856,13 +3876,11 @@ function renderEditForm(r) {
       <div class="field"><label class="field-label" for="ef_r3">화장실</label><select id="ef_r3" aria-label="화장실 평가">${ratingOptions('r3',r.r3)}</select></div>
       <div class="field"><label class="field-label" for="ef_action">최종 판단<span class="opt">(모니터링단 기록)</span></label>
         <select id="ef_action" aria-label="조치 필요 여부">
-          <option value="지원 검토 필요" ${editAction==='지원 검토 필요'?'selected':''}>지원 검토 필요</option>
-          <option value="확인 완료" ${editAction==='확인 완료'?'selected':''}>확인 완료</option>
-          <option value="재방문 필요" ${editAction==='재방문 필요'?'selected':''}>재방문 필요</option>
+          ${optionsWithBlank(['지원 검토 필요','확인 완료','재방문 필요'], editAction, '미선택')}
         </select>
       </div>
-      <div class="field"><label class="field-label" for="ef_extras">방문 목적별 추가 내용</label><textarea id="ef_extras">${r.extras || ''}</textarea></div>
-      <div class="field"><label class="field-label" for="ef_comment">종합 의견</label><textarea id="ef_comment">${r.comment || ''}</textarea></div>
+      <div class="field"><label class="field-label" for="ef_extras">방문 목적별 추가 내용</label><textarea id="ef_extras">${escapeHtml(r.extras || '')}</textarea></div>
+      <div class="field"><label class="field-label" for="ef_comment">종합 의견</label><textarea id="ef_comment">${escapeHtml(r.comment || '')}</textarea></div>
       <div class="field">
         <label class="field-label">현장 사진</label>
         <div id="ef-existing-photos" style="margin-bottom:10px"><div style="font-size:12px;color:var(--text-muted)">기존 사진 불러오는 중...</div></div>
@@ -3874,7 +3892,7 @@ function renderEditForm(r) {
         <input type="file" id="ef_photos" accept="image/*" multiple style="display:none" aria-label="사진 추가 업로드" onchange="previewEditPhotos(this)" />
         <div class="photo-grid" id="ef-photo-grid"></div>
       </div>
-      <input type="hidden" id="ef_author" value="${r.author || r.recorder || r.team_members || r.team_name || ''}" />
+      <input type="hidden" id="ef_author" value="${escapeHtml(r.author || r.recorder || r.team_members || r.team_name || '')}" />
     `;
     editSelectedPhotos = [];
     var efPhotoBox = document.getElementById('ef-existing-photos');
@@ -3939,13 +3957,15 @@ async function updateActivityJournalInSupabase(journal) {
 
 function renderJournalEditForm(journal) {
   const body = document.getElementById('edit-form-body');
+  const journalsNow = getJournals();
+  editingJournalSourceIds = editingJournalSourceIndexes.map(function(i) { return String((journalsNow[i] || {}).id || ''); });
   body.innerHTML = `
-    <div class="field"><label class="field-label" for="jf_date">활동 날짜</label><input type="date" id="jf_date" value="${journal.date || ''}" /></div>
-    <div class="field"><label class="field-label" for="jf_time">활동 시간</label><input type="text" id="jf_time" value="${journal.time || ''}" placeholder="예) 14:00~16:00" /></div>
-    <div class="field"><label class="field-label" for="jf_team">활동 팀</label><input type="text" id="jf_team" value="${journal.team || ''}" /></div>
-    <div class="field"><label class="field-label" for="jf_author">팀원</label><input type="text" id="jf_author" value="${journal.author || ''}" /></div>
-    <div class="field"><label class="field-label" for="jf_stores">방문 상점</label><textarea id="jf_stores" style="min-height:72px">${getJournalStoreListText(journal) || journal.stores || ''}</textarea></div>
-    <div class="field"><label class="field-label" for="jf_memo">활동 내용</label><textarea id="jf_memo" style="min-height:120px">${journal.memo || ''}</textarea></div>
+    <div class="field"><label class="field-label" for="jf_date">활동 날짜</label><input type="date" id="jf_date" value="${escapeHtml(journal.date || '')}" /></div>
+    <div class="field"><label class="field-label" for="jf_time">활동 시간</label><input type="text" id="jf_time" value="${escapeHtml(journal.time || '')}" placeholder="예) 14:00~16:00" /></div>
+    <div class="field"><label class="field-label" for="jf_team">활동 팀</label><input type="text" id="jf_team" value="${escapeHtml(journal.team || '')}" /></div>
+    <div class="field"><label class="field-label" for="jf_author">팀원</label><input type="text" id="jf_author" value="${escapeHtml(journal.author || '')}" /></div>
+    <div class="field"><label class="field-label" for="jf_stores">방문 상점</label><textarea id="jf_stores" style="min-height:72px">${escapeHtml(getJournalStoreListText(journal) || journal.stores || '')}</textarea></div>
+    <div class="field"><label class="field-label" for="jf_memo">활동 내용</label><textarea id="jf_memo" style="min-height:120px">${escapeHtml(journal.memo || '')}</textarea></div>
     <p style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-top:8px">
       방문 상점 칸에는 일지를 쓴 뒤에 추가된 체크리스트 상점명까지 함께 채워져 있어요. 저장하면 그대로 기록에 반영돼요.<br />
       같은 날짜·같은 팀으로 묶인 일지가 여러 개라면, 이 내용이 묶인 일지 전체에 반영돼요.
@@ -3985,10 +4005,11 @@ async function saveEdit() {
         stores: document.getElementById('jf_stores').value.trim(),
         memo: document.getElementById('jf_memo').value.trim()
       };
-      const targets = editingJournalSourceIndexes.length ? editingJournalSourceIndexes : [];
-      if (!targets.length) throw new Error('수정할 활동일지 정보를 찾지 못했어요.');
+      const targets = editingJournalSourceIds.map(function(id) {
+        return id ? journals.findIndex(function(j) { return String(j.id || '') === id; }) : -1;
+      });
+      if (!targets.length || targets.indexOf(-1) >= 0) throw new Error('수정할 활동일지를 찾지 못했어요. 창을 닫고 활동일지를 새로고침한 뒤 다시 시도해 주세요.');
       for (const idx of targets) {
-        if (!journals[idx]) continue;
         journals[idx] = Object.assign({}, journals[idx], updated);
         await updateActivityJournalInSupabase(journals[idx]);
       }
@@ -4004,8 +4025,10 @@ async function saveEdit() {
     }
 
     const records = getRecords();
-    const r = records[editingRecordIdx];
-    if (!r) throw new Error('수정할 기록을 찾지 못했어요.');
+    const r = editingRecordId
+      ? records.find(function(x) { return String(x.id || '') === editingRecordId && (x.type || '') === editingRecordType; })
+      : null;
+    if (!r) throw new Error('수정할 기록을 찾지 못했어요. 창을 닫고 최신 기록을 다시 불러온 뒤 시도해 주세요.');
 
     if (r.type === 'apply' || r.type === 'recommend') {
       if (!r.id) throw new Error('수정할 기록의 ID가 없어요.');
@@ -4079,7 +4102,7 @@ async function saveEdit() {
       r.actionRequired = newStatus;
       r.status = newStatus;
       if (r.id) {
-        const sameIdIdx = records.findIndex(function(x) { return String(x.id) === String(r.id); });
+        const sameIdIdx = records.indexOf(r);
         if (sameIdIdx >= 0) records[sameIdIdx] = r;
       }
       localStorage.setItem('records', JSON.stringify(records));
@@ -4113,6 +4136,7 @@ async function saveEdit() {
     r.r4      = document.getElementById('ef_r4').value;
     r.action  = document.getElementById('ef_action').value;
     r.action_required = r.action;
+    r.action_raw = r.action;
     r.actionRequired = r.action;
     // r.status(공개 상태)는 담당자가 설정 탭에서 따로 관리하므로 여기서 덮어쓰지 않습니다.
     r.extras  = document.getElementById('ef_extras').value.trim();
@@ -4972,23 +4996,23 @@ function renderSettingsRecords() {
       : (r.items || r.comment || '');
     var header = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
       + '<div style="display:flex;gap:6px;align-items:center">'
-      + '<span class="tag ' + (tagMap[normalizedType]||'tag-good') + '">' + (typeLabelMap[normalizedType]||r.type) + '</span>'
-      + '<span style="font-size:13px;font-weight:700">' + name + '</span>'
+      + '<span class="tag ' + (tagMap[normalizedType]||'tag-good') + '">' + escapeHtml(typeLabelMap[normalizedType]||r.type) + '</span>'
+      + '<span style="font-size:13px;font-weight:700">' + escapeHtml(name) + '</span>'
       + '</div>'
-      + '<span style="font-size:11px;color:var(--text-muted)">' + ts.slice(0,10) + '</span>'
+      + '<span style="font-size:11px;color:var(--text-muted)">' + escapeHtml(ts.slice(0,10)) + '</span>'
       + '</div>'
-      + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">' + (r.addr||'') + '</div>'
+      + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">' + escapeHtml(r.addr||'') + '</div>'
       + (managerUnlocked && (r.applicant || r.applyname)
-          ? '<div style="font-size:12px;margin-bottom:4px">신청자: ' + (r.applicant||r.applyname) + (r.phone?' · '+r.phone:'') + '</div>'
+          ? '<div style="font-size:12px;margin-bottom:4px">신청자: ' + escapeHtml((r.applicant||r.applyname) + (r.phone?' · '+r.phone:'')) + '</div>'
           : '')
       + (managerUnlocked && r.memo
-          ? '<div style="font-size:12px;margin-bottom:4px;color:var(--text-muted)">메모: ' + r.memo + '</div>'
+          ? '<div style="font-size:12px;margin-bottom:4px;color:var(--text-muted)">메모: ' + escapeHtml(r.memo) + '</div>'
           : '')
       + ((monitorUnlocked || managerUnlocked) && (r.team_name || r.recorder || r.author)
-          ? '<div style="font-size:12px;margin-bottom:4px">활동 팀: ' + (r.team_name || r.recorder || r.author) + '</div>'
+          ? '<div style="font-size:12px;margin-bottom:4px">활동 팀: ' + escapeHtml(r.team_name || r.recorder || r.author) + '</div>'
           : '')
-      + (currentAction ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + (normalizedType === 'monitor' ? '모니터링단 최종 판단: ' : '현재 상태: ') + currentAction + '</div>' : '')
-      + (settingsSummaryText ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + settingsSummaryText + '</div>' : '');
+      + (currentAction ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + (normalizedType === 'monitor' ? '모니터링단 최종 판단: ' : '현재 상태: ') + escapeHtml(currentAction) + '</div>' : '')
+      + (settingsSummaryText ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + escapeHtml(settingsSummaryText) + '</div>' : '');
     div.innerHTML = header;
 
     // ── 같은 장소(place_id)에 다른 기록이 더 있으면 관리자에게 알려주고, 바로 확인할 수 있게 안내 ──
@@ -5065,7 +5089,7 @@ function renderSettingsRecords() {
       editBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         var recordsNow = getRecords();
-        editingRecordIdx = recordsNow.findIndex(function(x) { return String(x.id) === String(r.id); });
+        editingRecordIdx = recordsNow.findIndex(function(x) { return String(x.id) === String(r.id) && x.type === r.type; });
         if (editingRecordIdx < 0) editingRecordIdx = r.__recordIndex;
         editingMode = 'record';
         editingJournalSourceIndexes = [];
@@ -5229,6 +5253,8 @@ async function syncRecordsFromSupabase(force) {
       items:           firstNonEmpty(r.items, r.support_items, r.good_points, extraNotes),
       action:          normalizedAction,
       action_required: firstNonEmpty(r.action_required, r.actionRequired, r.action_required_text, normalizedAction),
+      // 모니터링단이 적은 판단 원래 값 (비어 있으면 빈칸 그대로 — 수정 창에서 씁니다)
+      action_raw:      ('action_required' in r) ? firstNonEmpty(r.action_required) : undefined,
       actionRequired:  firstNonEmpty(r.actionRequired, r.action_required, normalizedAction),
       // 모니터링 기록은 담당자가 정하는 공개 상태(DB의 status 컬럼)를 따로 보관합니다.
       // 공개 뷰/RPC 모두 status를 'action'이라는 이름으로 내려주고, action_required는 별도로 옵니다.
@@ -5290,6 +5316,7 @@ async function loadFromSheet() {
         } else if (jData && jData.length) {
           const journals = jData.map(function(j) {
             return {
+              id:        j.id || '',
               date:      j.activity_date,
               time:      j.activity_time || '',
               team_year: j.team_year || '',
@@ -5528,16 +5555,16 @@ function mapRecordExtraHtml(rec) {
 
     return '<button type="button" class="sec-btn map-detail-toggle" aria-expanded="false" aria-controls="' + detailId + '" style="margin-top:10px;width:100%;font-size:12px;padding:8px 10px">점검내용 보기</button>'
       + '<div id="' + detailId + '" class="record-detail map-record-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
-      + (rec.date ? '<div class="detail-row"><span class="detail-label">점검 날짜</span><span class="detail-value">' + rec.date + '</span></div>' : '')
-      + (visitPurpose ? '<div class="detail-row"><span class="detail-label">방문 목적</span><span class="detail-value">' + visitPurpose + '</span></div>' : '')
+      + (rec.date ? '<div class="detail-row"><span class="detail-label">점검 날짜</span><span class="detail-value">' + escapeHtml(rec.date) + '</span></div>' : '')
+      + (visitPurpose ? '<div class="detail-row"><span class="detail-label">방문 목적</span><span class="detail-value">' + escapeHtml(visitPurpose) + '</span></div>' : '')
       + existingSupplyDetail
       + comfortStoreDetail
       + supportNeededDetail
-      + (ratings ? '<div class="detail-row"><span class="detail-label">항목 평가</span><span class="detail-value">' + ratings + '</span></div>' : '')
-      + (rec.comment ? '<div class="detail-row"><span class="detail-label">종합 의견</span><span class="detail-value">' + rec.comment + '</span></div>' : '')
-      + (extraDetails ? '<div class="detail-row"><span class="detail-label">추가 확인</span><span class="detail-value">' + extraDetails + '</span></div>' : '')
-      + ((rec.team_name || rec.recorder || rec.author) ? '<div class="detail-row"><span class="detail-label">활동 팀</span><span class="detail-value">' + (rec.team_name || rec.recorder || rec.author) + '</span></div>' : '')
-      + (rec.id ? '<div class="photo-view-wrap" data-record-id="' + rec.id + '" data-loaded="false" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;color:var(--text-muted)">상세보기를 열면 사진을 불러옵니다.</div></div>' : '')
+      + (ratings ? '<div class="detail-row"><span class="detail-label">항목 평가</span><span class="detail-value">' + escapeHtml(ratings) + '</span></div>' : '')
+      + (rec.comment ? '<div class="detail-row"><span class="detail-label">종합 의견</span><span class="detail-value">' + escapeHtml(rec.comment) + '</span></div>' : '')
+      + (extraDetails ? '<div class="detail-row"><span class="detail-label">추가 확인</span><span class="detail-value">' + escapeHtml(extraDetails) + '</span></div>' : '')
+      + ((rec.team_name || rec.recorder || rec.author) ? '<div class="detail-row"><span class="detail-label">활동 팀</span><span class="detail-value">' + escapeHtml(rec.team_name || rec.recorder || rec.author) + '</span></div>' : '')
+      + (rec.id ? '<div class="photo-view-wrap" data-record-id="' + escapeHtml(rec.id) + '" data-loaded="false" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:12px;color:var(--text-muted)">상세보기를 열면 사진을 불러옵니다.</div></div>' : '')
       + (managerUnlocked && rec.id ? '<button type="button" class="sec-btn primary print-monitor-btn" data-record-id="' + String(rec.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;') + '" style="margin-top:10px;width:100%;font-size:12px;padding:8px 10px"><span aria-hidden="true">🖨️</span> 체크리스트 출력</button>' : '')
       + '</div>';
   }
@@ -5641,7 +5668,7 @@ function renderMap() {
       ? rec._groupTypes.map(function(t) { return groupTypeLabelMap[t] || t; }).join(' · ') + '로 같이 기록된 곳이에요'
       : '';
     const groupNoteHtml = groupNoteText
-      ? '<div style="font-size:11px;color:#6b7280;margin-top:4px">' + groupNoteText + '</div>'
+      ? '<div style="font-size:11px;color:#6b7280;margin-top:4px">' + escapeHtml(groupNoteText) + '</div>'
       : '';
     const extraHtml = mapRecordExtraHtml(rec);
     // 주민에게 보여줄 편의 정보 (홈 화면 '편한 가게' 목록과 같은 기준)
@@ -5663,13 +5690,13 @@ function renderMap() {
       item.setAttribute('aria-label', rec.name + ', ' + rec.addr + ', ' + typeLabel + (statusKey === 'unverified' ? ', 미검증' : '') + (actionLabel ? ', ' + actionLabel : '') + (mapSummaryText ? ', ' + mapSummaryText : '') + '. 지도에서 위치 보기');
       item.innerHTML = '<div class="rec-top" style="justify-content:flex-start;gap:6px">'
         + '<span style="width:10px;height:10px;border-radius:50%;background:'+markerColor+';display:inline-block;flex-shrink:0" aria-hidden="true"></span>'
-        + '<span class="rec-name">'+rec.name+'</span>'
+        + '<span class="rec-name">'+escapeHtml(rec.name)+'</span>'
         + verifiedBadge
         + '</div>'
-        + '<div class="rec-addr">'+rec.addr+'</div>'
-        + '<div class="rec-tags"><span class="'+typeTagStyle+'">'+typeLabel+'</span>'
-        + (actionLabel ? '<span class="'+actionTagStyle+'">'+actionLabel+'</span>' : '')
-        + (mapSummaryText ? '<span class="tag" style="background:#f0fdf4;color:#166534">'+mapSummaryText+'</span>' : '')
+        + '<div class="rec-addr">'+escapeHtml(rec.addr)+'</div>'
+        + '<div class="rec-tags"><span class="'+typeTagStyle+'">'+escapeHtml(typeLabel)+'</span>'
+        + (actionLabel ? '<span class="'+actionTagStyle+'">'+escapeHtml(actionLabel)+'</span>' : '')
+        + (mapSummaryText ? '<span class="tag" style="background:#f0fdf4;color:#166534">'+escapeHtml(mapSummaryText)+'</span>' : '')
         + '</div>'
         + groupNoteHtml
         + extraHtml;
@@ -5720,7 +5747,7 @@ function renderMap() {
           ? 'https://map.kakao.com/link/map/' + encodeURIComponent(rec.name || '장소') + ',' + coords.getLat() + ',' + coords.getLng()
           : (rec.addr ? 'https://map.kakao.com/link/search/' + encodeURIComponent((rec.name || '') + ' ' + rec.addr) : '');
       const kakaoLinkHtml = kakaoSearchUrl
-        ? '<br><a href="'+kakaoSearchUrl+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:5px 8px;border-radius:6px;background:#1a8c6e;color:white;text-decoration:none;font-size:12px;font-weight:700">지도에서 보기</a>'
+        ? '<br><a href="'+escapeHtml(kakaoSearchUrl)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:5px 8px;border-radius:6px;background:#1a8c6e;color:white;text-decoration:none;font-size:12px;font-weight:700">지도에서 보기</a>'
         : '';
       // 주민에게는 '기록 유형·상태' 대신 가게 이름과 편의 정보만 보여줍니다.
       const infoHtml = isPublicView
@@ -5730,10 +5757,10 @@ function renderMap() {
           + kakaoLinkHtml
           + '</div>'
         : '<div style="padding:10px 12px;font-size:13px;font-family:Noto Sans KR,sans-serif;min-width:150px;line-height:1.5">'
-          + '<strong>'+rec.name+'</strong><br>'
-          + '<span style="color:'+markerColor+';font-size:12px;font-weight:600">기록 유형: '+popupTypeLabel+'</span>'
-          + (popupStatus ? '<br><span style="color:#6b7280;font-size:12px">상태: '+popupStatus+'</span>' : '')
-          + (groupNoteText ? '<br><span style="color:#6b7280;font-size:11px">'+groupNoteText+'</span>' : '')
+          + '<strong>'+escapeHtml(rec.name)+'</strong><br>'
+          + '<span style="color:'+markerColor+';font-size:12px;font-weight:600">기록 유형: '+escapeHtml(popupTypeLabel)+'</span>'
+          + (popupStatus ? '<br><span style="color:#6b7280;font-size:12px">상태: '+escapeHtml(popupStatus)+'</span>' : '')
+          + (groupNoteText ? '<br><span style="color:#6b7280;font-size:11px">'+escapeHtml(groupNoteText)+'</span>' : '')
           + kakaoLinkHtml
           + '</div>';
       const info = new kakao.maps.InfoWindow({ content: infoHtml });
