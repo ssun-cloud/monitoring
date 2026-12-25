@@ -349,7 +349,7 @@
     -webkit-overflow-scrolling: touch;
   }
   #home-recommend-list:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-  /* 홈: 편한 가게 목록 항목 (누르면 아래 현황 지도가 그 위치로 이동) */
+  /* 홈: 편한 가게 목록 항목 (누르면 지도 탭에서 그 위치를 보여 줌) */
   .home-shop-btn {
     display: block;
     width: 100%;
@@ -501,15 +501,9 @@
 
   <div class="card">
     <h2 class="card-title" id="home-recommend-title">모니터링단(이웃지기)이 확인한 편한 가게</h2>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin:-4px 0 8px">가게를 누르면 지도에서 위치를 볼 수 있어요.</p>
     <div id="home-recommend-list" role="list" tabindex="0" aria-labelledby="home-recommend-title"></div>
-  </div>
-
-  <div class="card" style="padding:0;overflow:hidden">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px">
-      <div class="card-title" style="margin-bottom:0">현황 지도</div>
-      <button onclick="gotoMapTab()" style="font-size:12px;color:var(--teal);background:none;border:none;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">전체 보기 →</button>
-    </div>
-    <div id="home-map" style="width:100%;height:220px;"></div>
+    <button type="button" class="sec-btn primary" onclick="gotoMapTab()" style="width:100%;margin:12px 0 0"><span aria-hidden="true">🗺️</span> 지도에서 모두 보기</button>
   </div>
 
 </div>
@@ -1150,7 +1144,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.8';
+const APP_VERSION = '2026-12-25.9';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1288,6 +1282,7 @@ function switchTab(id, el) {
     el.classList.add('active');
     el.setAttribute('aria-selected', 'true');
   }
+  if (id !== 'map') pendingMapPlaceKey = '';
   if (id === 'home') updateDashboard();
   if (id === 'settings') loadSettingsUI();
   if (id === 'map') initMap();
@@ -1337,7 +1332,7 @@ function requirePinDirect(subtab) {
   requirePin(monTab);
 }
 
-// ── 홈 지도 전체보기 ────────────────────────────────
+// ── 홈에서 지도 탭으로 ──────────────────────────────
 function gotoMapTab() {
   var mapTab = document.querySelector('.tabs .tab:nth-child(4)');
   switchTab('map', mapTab);
@@ -3052,7 +3047,6 @@ async function updateMonitorPublishStatus(recordId, newStatus, prevStatus, selec
 // ── 대시보드 ──────────────────────────────────────
 function updateDashboard() {
   var records = getRecords();
-  renderHomeMap(records);
   renderHomeRecommendList(records);
 }
 
@@ -3187,7 +3181,7 @@ function renderHomeRecommendList(records) {
   // 항목 하나를 스크린리더가 한 번에 읽도록, 바깥 버튼에 전체 문장을 aria-label로 붙이고
   // 안쪽 화면 표시용 내용은 aria-hidden으로 감춥니다.
   // (예전처럼 가운뎃점을 span으로 감싸면 VoiceOver가 그 지점에서 끊어 읽어요)
-  // 버튼을 누르면 아래 현황 지도가 그 가게 위치로 옮겨집니다.
+  // 버튼을 누르면 지도 탭에서 그 가게 위치를 보여 줍니다.
   el.innerHTML = verified.map(function(r) {
     var storeName = r.name || '';
     var storeAddr = r.addr || '';
@@ -3195,7 +3189,7 @@ function renderHomeRecommendList(records) {
     var points = pointsWithoutFacts(goodPointsList(comfortStoreGoodPoints(r)), facts);
     var srLabel = [storeName, storeAddr].concat(facts, points).filter(Boolean).join(', ') + '. 지도에서 위치 보기';
     return '<div role="listitem" style="border-bottom:1px solid var(--border)">'
-      + '<button type="button" class="home-shop-btn" data-place-key="' + escapeHtml(placeKeyOf(r, records)) + '" data-place-name="' + escapeHtml(storeName) + '" aria-label="' + escapeHtml(srLabel) + '">'
+      + '<button type="button" class="home-shop-btn" data-place-key="' + escapeHtml(placeKeyOf(r, records)) + '" aria-label="' + escapeHtml(srLabel) + '">'
       + '<div aria-hidden="true">'
       + '<div style="display:flex;align-items:center;gap:6px">'
       + '<span style="font-weight:700;font-size:14px">' + escapeHtml(storeName) + '</span>'
@@ -3209,11 +3203,6 @@ function renderHomeRecommendList(records) {
       + '</div>';
   }).join('');
 }
-
-// ── 홈 지도: 목록에서 가게를 누르면 그 마커로 이동할 수 있게 정보를 보관합니다 ──────
-let homeMapInstance = null;
-let homeMapMarkerIndex = {};
-let homeMapInfoWindow = null;
 
 // ── 같은 상점 찾기 ───────────────────────────────────
 // 카카오 장소 번호(place_id)가 같거나, 이름과 주소가 모두 같으면 같은 상점으로 봅니다.
@@ -3244,88 +3233,16 @@ function placeKeyOf(rec, records) {
   return placeId ? 'pid:' + placeId : 'na:' + key;
 }
 
-// 홈 목록에서 가게를 눌렀을 때, 홈 지도를 그 위치로 옮기고 이름 말풍선을 엽니다.
-function focusHomeMapPlace(key, name) {
-  const container = document.getElementById('home-map');
-  const entry = homeMapMarkerIndex[key];
-  if (container && container.scrollIntoView) {
-    container.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-  if (!entry || !homeMapInstance) {
-    // 아직 지도가 준비되지 않았거나 좌표를 못 찾은 경우
-    announceForSR('지도를 준비하고 있어요. 잠시 후 다시 눌러 주세요.');
-    return;
-  }
-  kakao.maps.event.trigger(homeMapInstance, 'resize');
-  homeMapInstance.setLevel(3);
-  homeMapInstance.setCenter(entry.coords);
-  if (homeMapInfoWindow) homeMapInfoWindow.close();
-  homeMapInfoWindow = entry.info;
-  entry.info.open(homeMapInstance, entry.marker);
-  announceForSR((name || '선택한 가게') + ' 위치로 지도를 옮겼어요.');
-}
-
-function renderHomeMap(records) {
-  const container = document.getElementById('home-map');
-  if (!container || !window.kakaoMapReady) {
-    // 카카오맵 준비되면 다시 시도
-    setTimeout(() => renderHomeMap(records), 500);
-    return;
-  }
-  // 모니터링단이면 전체, 아니면 검증된 것만 표시
-  const mapRecords = records.filter(r => {
-    if (!r.addr) return false;
-    if (monitorUnlocked || managerUnlocked) return true;
-    return isVerified(r);
-  });
-  homeMapMarkerIndex = {};
-  homeMapInfoWindow = null;
-  if (mapRecords.length === 0) {
-    homeMapInstance = null;
-    container.style.background = 'var(--bg)';
-    container.style.display = 'flex';
-    container.style.alignItems = 'center';
-    container.style.justifyContent = 'center';
-    container.innerHTML = '<div style="color:var(--text-muted);font-size:13px">아직 기록이 없어요</div>';
-    return;
-  }
-  const homeMap = new kakao.maps.Map(container, {
-    center: new kakao.maps.LatLng(37.5726, 126.9793),
-    level: 6
-  });
-  homeMapInstance = homeMap;
-  const geocoder = new kakao.maps.services.Geocoder();
-  // 같은 장소에 신청/추천과 모니터링 기록이 함께 있어도 마커 1개로 보이도록 그룹핑
-  groupRecordsByPlace(mapRecords, records).forEach(rec => {
-    const color = getMarkerColor(rec);
-    // 마커를 만들고, 목록에서 찾아올 수 있도록 장소 열쇠로 보관합니다.
-    function addHomeMarker(coords) {
-      const marker = new kakao.maps.Marker({
-        map: homeMap,
-        position: coords,
-        image: makeMarkerImage(color)
-      });
-      const info = new kakao.maps.InfoWindow({
-        content: '<div style="padding:8px 12px;font-size:13px;font-family:Noto Sans KR,sans-serif;line-height:1.5;white-space:nowrap"><strong>'
-          + escapeHtml(rec.name || '') + '</strong></div>'
-      });
-      kakao.maps.event.addListener(marker, 'click', function() {
-        if (homeMapInfoWindow) homeMapInfoWindow.close();
-        info.open(homeMap, marker);
-        homeMapInfoWindow = info;
-      });
-      homeMapMarkerIndex[placeKeyOf(rec, records)] = { marker: marker, info: info, coords: coords };
-    }
-
-    if (typeof rec.lat === 'number' && typeof rec.lng === 'number' && !isNaN(rec.lat) && !isNaN(rec.lng)) {
-      addHomeMarker(new kakao.maps.LatLng(rec.lat, rec.lng));
-    } else {
-      geocoder.addressSearch(rec.addr, function(result, status) {
-        if (status !== kakao.maps.services.Status.OK) return;
-        addHomeMarker(new kakao.maps.LatLng(result[0].y, result[0].x));
-      });
-    }
-  });
+// 홈 목록에서 가게를 누르면 지도 탭으로 옮겨 그 가게 위치를 보여 줍니다.
+// 지도가 준비된 뒤 renderMap이 pendingMapPlaceKey에 맞는 가게를 찾아 엽니다.
+let pendingMapPlaceKey = '';
+function openPlaceOnMap(key) {
+  document.getElementById('map-search-input').value = '';
+  if (mapTypeFilter) setMapFilter('type', '');
+  if (mapStatusFilter) setMapFilter('status', '');
+  pendingMapPlaceKey = key;
+  gotoMapTab();
+  window.scrollTo(0, 0);
 }
 
 function renderTypeChart(records) {
@@ -6050,6 +5967,9 @@ function renderMap() {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); }
     });
     recordListEl.appendChild(item);
+    // 홈에서 고른 가게면 목록의 그 가게로 초점을 옮겨, 화면낭독기가 바로 읽게 합니다.
+    const isPicked = !!pendingMapPlaceKey && placeKeyOf(rec, allRecords) === pendingMapPlaceKey;
+    if (isPicked) item.focus({ preventScroll: true });
 
     const detailToggle = item.querySelector('.map-detail-toggle');
     if (detailToggle) {
@@ -6122,6 +6042,11 @@ function renderMap() {
         info.open(mapInstance, marker);
         currentInfoWindow = info;
       });
+      if (isPicked) {
+        pendingMapPlaceKey = '';
+        mapInstance.setLevel(3);
+        item.click();
+      }
     }
 
     // 등록 시점에 저장해 둔 좌표(lat/lng)가 있으면 그 값을 그대로 사용합니다.
@@ -6174,14 +6099,14 @@ updateDashboard();
 loadSettingsUI();
 renderMyRecommendations();
 
-// 홈: 편한 가게 목록에서 가게를 누르면 아래 현황 지도가 그 위치로 이동
+// 홈: 편한 가게 목록에서 가게를 누르면 지도 탭에서 그 위치를 보여 줌
 if (!window.__homeShopClickAttached) {
   window.__homeShopClickAttached = true;
   document.addEventListener('click', function(e) {
     var shopBtn = e.target.closest && e.target.closest('.home-shop-btn');
     if (!shopBtn) return;
     e.preventDefault();
-    focusHomeMapPlace(shopBtn.dataset.placeKey, shopBtn.dataset.placeName);
+    openPlaceOnMap(shopBtn.dataset.placeKey);
   });
 }
 
