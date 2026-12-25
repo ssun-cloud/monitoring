@@ -383,6 +383,13 @@
     <div class="lock-icon" aria-hidden="true">🔒</div>
     <div class="lock-title" id="lock-title">모니터링단 전용</div>
     <div class="lock-sub" id="lock-sub">4자리 비밀번호를 입력해 주세요</div>
+    <!-- 담당자용: 긴 비밀번호를 치거나 붙여 넣는 일반 입력 칸 -->
+    <form id="manager-pin-form" style="display:none" onsubmit="event.preventDefault();checkPin()">
+      <label class="field-label" for="manager-pin-input" style="display:block;text-align:left">담당자 비밀번호</label>
+      <input type="password" id="manager-pin-input" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="lock-error" style="width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;font-size:16px;font-family:'Noto Sans KR',sans-serif;border:1.5px solid var(--text-muted);border-radius:var(--radius-sm);background:var(--white);color:var(--text)" />
+      <button type="button" class="sec-btn" id="manager-pin-show" aria-pressed="false" onclick="toggleManagerPinShow()" style="margin-top:8px">비밀번호 보기</button>
+      <button type="submit" class="submit-btn" id="manager-pin-submit" style="margin-top:8px">확인</button>
+    </form>
     <div class="pin-dots">
       <div class="pin-dot" id="dot0"></div>
       <div class="pin-dot" id="dot1"></div>
@@ -1142,7 +1149,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.1';
+const APP_VERSION = '2026-12-25.2';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1403,6 +1410,7 @@ function requirePin(el) {
   if (monitorUnlocked || managerUnlocked) { switchTab('monitor', el); return; }
   pendingTabEl = el;
   pendingPinType = 'monitor';
+  updateLockMode();
   pinValue = '';
   updateDots();
   document.getElementById('lock-title').textContent = '모니터링단 전용';
@@ -1413,10 +1421,34 @@ function requirePin(el) {
   focusLockCard();
 }
 
+// 모니터링단은 숫자판(4자리), 담당자는 일반 입력 칸(길이 제한 없음)을 보여 줍니다.
+function updateLockMode() {
+  var isManager = pendingPinType === 'manager';
+  document.getElementById('manager-pin-form').style.display = isManager ? '' : 'none';
+  document.querySelector('#lock-screen .pin-dots').style.display = isManager ? 'none' : '';
+  document.querySelector('#lock-screen .pin-keypad').style.display = isManager ? 'none' : '';
+  resetManagerPinInput();
+}
+function resetManagerPinInput() {
+  var input = document.getElementById('manager-pin-input');
+  input.value = '';
+  input.removeAttribute('aria-invalid');
+  setManagerPinShow(false);
+}
+function setManagerPinShow(show) {
+  var btn = document.getElementById('manager-pin-show');
+  document.getElementById('manager-pin-input').type = show ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+}
+function toggleManagerPinShow() {
+  setManagerPinShow(document.getElementById('manager-pin-input').type === 'password');
+}
+
 function requireManagerPin(callback) {
   if (managerUnlocked) { callback(); return; }
   pendingPinType = 'manager';
   pendingManagerCallback = callback;
+  updateLockMode();
   pinValue = '';
   updateDots();
   document.getElementById('lock-title').textContent = '담당자 확인';
@@ -1433,7 +1465,7 @@ let lockReturnFocusEl = null;
 // 한 프레임 미뤄서 호출합니다.
 function focusLockCard() {
   requestAnimationFrame(function() {
-    var card = document.getElementById('lock-card');
+    var card = document.getElementById(pendingPinType === 'manager' ? 'manager-pin-input' : 'lock-card');
     if (card) card.focus();
   });
 }
@@ -1441,6 +1473,8 @@ document.addEventListener('keydown', function(e) {
   var lockScreen = document.getElementById('lock-screen');
   if (!lockScreen || !lockScreen.classList.contains('show')) return;
 
+  // 담당자 입력 칸에서는 글자를 그대로 칠 수 있게 두고, Esc(닫기)만 처리합니다.
+  if (pendingPinType === 'manager' && e.key !== 'Escape') return;
   if (/^[0-9]$/.test(e.key)) {
     e.preventDefault();
     pinInput(e.key);
@@ -1467,7 +1501,9 @@ function updateDots() {
   // 스크린리더에 현재 입력 상태 알림
   const status = document.getElementById('pin-status');
   if (status) {
-    if (pinValue.length === 0) {
+    if (pendingPinType === 'manager') {
+      status.textContent = '';
+    } else if (pinValue.length === 0) {
       status.textContent = '비밀번호를 입력해 주세요. 4자리 숫자입니다.';
     } else if (pinValue.length < 4) {
       status.textContent = `${pinValue.length}자리 입력됨. ${4 - pinValue.length}자리 더 입력하세요.`;
@@ -1480,6 +1516,7 @@ function closeLock() {
   document.getElementById('lock-screen').classList.remove('show');
   pinValue = '';
   updateDots();
+  resetManagerPinInput();
   returnFocusAfterLock();
 }
 // 모달을 열게 한 원래 요소(버튼 등)로 포커스를 되돌립니다.
@@ -1492,10 +1529,27 @@ function returnFocusAfterLock() {
 
 async function checkPin() {
   if (pendingPinType === 'manager') {
+    const managerInput = document.getElementById('manager-pin-input');
+    const managerSubmit = document.getElementById('manager-pin-submit');
+    if (managerSubmit.disabled) return;
+    // 붙여 넣을 때 앞뒤에 섞인 빈칸은 뺍니다.
+    const managerPin = managerInput.value.trim();
+    if (!managerPin) {
+      document.getElementById('lock-error').textContent = '담당자 비밀번호를 입력해 주세요.';
+      managerInput.focus();
+      return;
+    }
     document.getElementById('lock-error').textContent = '확인 중...';
-    if (await verifyPin('manager', pinValue)) {
+    managerSubmit.disabled = true;
+    let managerOk = false;
+    try { managerOk = await verifyPin('manager', managerPin); }
+    finally { managerSubmit.disabled = false; }
+    // 확인하는 사이에 「취소」를 눌렀으면 열지 않습니다.
+    if (pendingPinType !== 'manager' || !document.getElementById('lock-screen').classList.contains('show')) return;
+    if (managerOk) {
+      resetManagerPinInput();
       managerUnlocked = true;
-      managerSessionPin = pinValue;
+      managerSessionPin = managerPin;
       // 담당자 권한은 모니터링단보다 상위 권한입니다. 모니터링단 로그인 상태는 그대로 유지합니다.
       // 단, 담당자 권한 자체는 sessionStorage에 저장하지 않아 새로고침 시 자동으로 풀립니다.
       saveAuthSession();
@@ -1514,9 +1568,11 @@ async function checkPin() {
       });
       if (pendingManagerCallback) { pendingManagerCallback(); pendingManagerCallback = null; }
     } else {
-      for (let i = 0; i < 4; i++) document.getElementById('dot' + i).classList.add('error');
-      document.getElementById('lock-error').textContent = lastPinCheckNetworkError ? '비밀번호 확인 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '비밀번호가 맞지 않아요.';
-      setTimeout(() => { pinValue = ''; updateDots(); }, 800);
+      document.getElementById('lock-error').textContent = lastPinCheckNetworkError ? '비밀번호 확인 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '비밀번호가 맞지 않아요. 다시 확인해 주세요.';
+      // 잠그지 않습니다. 쓴 내용을 지우지 않고 골라 두어 바로 고치거나 새로 칠 수 있습니다.
+      managerInput.setAttribute('aria-invalid', 'true');
+      managerInput.focus();
+      managerInput.select();
     }
   } else {
     document.getElementById('lock-error').textContent = '확인 중...';
