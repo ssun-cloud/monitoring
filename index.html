@@ -884,6 +884,8 @@
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="점자메뉴판·QR 메뉴가 있음" /><div class="item-info"><div class="item-name">점자메뉴판·QR 메뉴가 있음</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="메뉴 확인이 쉬움" /><div class="item-info"><div class="item-name">메뉴 확인이 쉬움</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="직원 설명 또는 안내가 좋음" /><div class="item-info"><div class="item-name">직원 설명 또는 안내가 좋음</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_comfort_good" value="메뉴를 읽어 주거나 천천히 설명해 줌" /><div class="item-info"><div class="item-name">메뉴를 읽어 주거나 천천히 설명해 줌</div><div class="item-desc">시각·발달장애가 있는 분께 도움이 돼요</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_comfort_good" value="글이나 휴대폰 화면으로 소통할 수 있음" /><div class="item-info"><div class="item-name">글이나 휴대폰 화면으로 소통할 수 있음</div><div class="item-desc">청각·언어장애가 있는 분께 도움이 돼요</div></div></label>
         <label class="check-item"><input type="checkbox" id="m_comfort_good_other" name="m_comfort_good" value="기타" onchange="var el=document.getElementById('m_comfort_good_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
       <input type="text" id="m_comfort_good_other_text" placeholder="기타 좋은 점을 적어주세요" style="display:none;margin-top:8px" />
@@ -1184,7 +1186,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.17';
+const APP_VERSION = '2026-12-25.18';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
