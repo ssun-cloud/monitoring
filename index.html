@@ -105,6 +105,12 @@
   }
 
   /* 공통 컴포넌트 */
+  .visit-review-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-top: 8px; color: var(--text); font-size: 13px; line-height: 1.6; }
+  .visit-review-card table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .visit-review-card th, .visit-review-card td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; vertical-align: top; font-size: 13px; font-weight: 400; word-break: keep-all; }
+  .visit-review-card thead th, .visit-review-card tbody th { background: var(--bg); font-weight: 700; }
+  .visit-review-card tbody th { width: 58px; }
+  .visit-review-toggle { width: 100%; margin: 8px 0 0; font-size: 13px; padding: 9px 12px; text-align: left; }
   .notice { background: var(--teal-light); border-left: 3px solid var(--teal); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 10px 14px; font-size: 13px; color: #1a5c4a; line-height: 1.6; margin-bottom: 18px; }
   .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 16px; margin-bottom: 14px; }
   .card-title { font-size: 14px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.4px; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
@@ -1080,7 +1086,8 @@
     </div>
     <div class="card">
       <div class="card-title">전체 기록</div>
-      <div id="settings-unpublished-notice" role="status" class="notice" style="display:none;margin:0 0 10px"></div>
+      <div id="visit-review" class="notice" style="display:none;margin:0 0 12px"></div>
+      <div id="visit-review-msg" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#1a5c4a"></div>
       <input type="search" id="rec-search" placeholder="상점 이름으로 검색" aria-label="전체 기록에서 상점 이름 검색" oninput="renderSettingsRecords()" style="width:100%;margin-bottom:8px" />
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <select id="rec-filter-type" onchange="renderSettingsRecords()" aria-label="유형 필터" style="flex:1;min-width:100px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif">
@@ -1144,7 +1151,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.9';
+const APP_VERSION = '2026-12-25.10';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -2996,6 +3003,22 @@ async function deleteRecordInSupabase(type, id, name) {
 
 // ── 모니터링 기록의 지도 공개 여부 변경 (담당자 전용) ────
 // monitoring_records.status만 바꿉니다. 모니터링단이 적은 action_required는 그대로 둡니다.
+// 방문 기록의 공개 상태를 저장하고, 화면에서 쓰는 기록에도 바로 반영합니다.
+async function saveVisitStatus(recordId, newStatus) {
+  var result = await _supabase.rpc('update_record_status', {
+    pin_input:   managerSessionPin,
+    record_type: 'monitor',
+    record_id:   recordId,
+    new_status:  newStatus
+  });
+  if (result.error) throw result.error;
+  var records = getRecords();
+  records.forEach(function(x) {
+    if (String(x.id) === String(recordId)) x.status = newStatus;
+  });
+  localStorage.setItem('records', JSON.stringify(records));
+}
+
 async function updateMonitorPublishStatus(recordId, newStatus, prevStatus, selectEl, msgEl) {
   function setMsg(text, isError) {
     if (!msgEl) return;
@@ -3010,20 +3033,7 @@ async function updateMonitorPublishStatus(recordId, newStatus, prevStatus, selec
   if (selectEl) selectEl.disabled = true;
   setMsg('변경하는 중...');
   try {
-    var result = await _supabase.rpc('update_record_status', {
-      pin_input:   managerSessionPin,
-      record_type: 'monitor',
-      record_id:   recordId,
-      new_status:  newStatus
-    });
-    if (result.error) throw result.error;
-
-    // 로컬 기록에도 즉시 반영
-    var records = getRecords();
-    records.forEach(function(x) {
-      if (String(x.id) === String(recordId)) x.status = newStatus;
-    });
-    localStorage.setItem('records', JSON.stringify(records));
+    await saveVisitStatus(recordId, newStatus);
 
     var doneMsg = newStatus === '양호'
       ? '지도와 홈에 공개했어요.'
@@ -3033,6 +3043,7 @@ async function updateMonitorPublishStatus(recordId, newStatus, prevStatus, selec
     if (selectEl) selectEl.disabled = false;
 
     // 목록은 다시 그리지 않습니다. (스크롤 위치가 튀지 않도록)
+    renderVisitReview(findVisitReviews(getRecords()));
     updateDashboard();
     renderMap();
     renderRecords();
@@ -3159,15 +3170,19 @@ function goodPointsList(text) {
   return String(text || '').split(' · ').map(function(s) { return s.trim(); }).filter(Boolean);
 }
 
+function homePickedRecords(records) {
+  return records.filter(function(r) {
+    if (!isVerified(r)) return false;
+    return typeMatches(r, 'recommend') || (isComfortStoreRecommended(r) && !isSupplyRecheckedLater(r, records));
+  });
+}
+
 function renderHomeRecommendList(records) {
   const el = document.getElementById('home-recommend-list');
   if (!el) return;
   // 주민이 추천한 가게 + 모니터링단이 소개 추천한 가게를 함께 보여줍니다.
   // 둘 다 상태가 확인 완료(양호 등)인 것만 공개합니다. 지도 표시 기준과 동일해요.
-  const picked = records.filter(function(r) {
-    if (!isVerified(r)) return false;
-    return typeMatches(r, 'recommend') || (isComfortStoreRecommended(r) && !isSupplyRecheckedLater(r, records));
-  });
+  const picked = homePickedRecords(records);
   // 같은 장소에 추천과 모니터링 기록이 모두 있으면 하나로 묶습니다.
   const verified = groupRecordsByPlace(picked, records)
     .sort(function(a, b) { return new Date(b.timestamp || b.created_at || 0) - new Date(a.timestamp || a.created_at || 0); })
@@ -5148,29 +5163,211 @@ function bindSettingsRecordFilters() {
   });
 }
 
-// 전체 기록 위에 '최근 방문이 아직 공개되지 않은 상점'을 알려 줍니다. 상점을 누르면 그 상점 기록만 보여 줍니다.
-function renderUnpublishedNotice(names) {
-  var box = document.getElementById('settings-unpublished-notice');
-  if (!box) return;
-  names = managerUnlocked ? uniqNonEmpty(names) : [];
-  box.style.display = names.length ? 'block' : 'none';
-  if (box.dataset.names === names.join('|')) return;
-  box.dataset.names = names.join('|');
-  box.innerHTML = names.length ? '<div>최근 방문 기록이 아직 공개되지 않은 상점이 ' + names.length + '곳 있어요. 지도에는 예전 방문 내용이 보여요.</div>' : '';
-  names.forEach(function(name) {
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sec-btn';
-    btn.style.cssText = 'margin:8px 6px 0 0;font-size:13px;padding:6px 10px;width:auto;display:inline-block';
-    btn.textContent = name;
-    btn.setAttribute('aria-label', name + ' 기록만 보기');
-    btn.addEventListener('click', function() {
-      ['rec-filter-type','rec-filter-visit','rec-filter-action'].forEach(function(id) { document.getElementById(id).value = ''; });
-      document.getElementById('rec-search').value = name;
-      renderSettingsRecords();
-    });
-    box.appendChild(btn);
+// ── 최근 방문 공개 여부 정하기 (담당자) ─────────────────
+// 지도에 공개된 방문보다 최근 방문이 아직 공개되지 않은 상점을 찾아, 공개하면 무엇이 달라지는지 비교합니다.
+var keptVisitIds = []; // '지금 지도 그대로 두기'를 누른 방문 기록 id (Supabase에 저장)
+var VISIT_REVIEW_GROUPS = [
+  { level: 'urgent', title: '먼저 확인해 주세요' },
+  { level: 'changed', title: '내용이 달라졌어요' },
+  { level: 'same', title: '달라진 게 없어요' }
+];
+
+// 주민 화면에 보이는 한 상점의 내용입니다. (지도·홈과 같은 함수로 계산합니다)
+function publicPlaceSummary(key, records) {
+  var shown = groupRecordsByPlace(records.filter(isVerified), records).filter(function(r) { return placeKeyOf(r, records) === key; })[0];
+  var facts = shown ? placeFacts(shown, records) : [];
+  var fact = function(label) {
+    var found = facts.filter(function(f) { return f.indexOf(label + ': ') === 0; })[0];
+    return found ? found.slice(label.length + 2) : '';
+  };
+  return {
+    '출입구': fact('출입구'),
+    '화장실': fact('화장실'),
+    '메뉴': fact('메뉴'),
+    '좋은 점': shown ? pointsWithoutFacts(goodPointsList(publicGoodPoints(shown)), facts).join(', ') : '',
+    '홈 소개': homePickedRecords(records).some(function(r) { return placeKeyOf(r, records) === key; }) ? '홈에 보여요' : '홈에 안 보여요'
+  };
+}
+
+// 이용하기 얼마나 편한지 순서입니다. 숫자가 작아지면 '더 어려워진 것'으로 봅니다.
+var FACT_RANK = {
+  '휠체어로 혼자 들어갈 수 있어요': 3, '경사로가 있어요': 2, '도움을 받으면 들어갈 수 있어요': 2, '턱이 높아 들어가기 어려워요': 1,
+  '휠체어로 이용할 수 있어요': 3, '있지만 이용하기 어려워요': 2, '가게 안에 없어요': 1
+};
+
+function findVisitReviews(records) {
+  if (!managerUnlocked) return [];
+  var byPlace = {};
+  records.forEach(function(r) {
+    if (getRecordType(r) !== 'monitor') return;
+    var key = placeKeyOf(r, records);
+    (byPlace[key] = byPlace[key] || []).push(r);
   });
+  return Object.keys(byPlace).map(function(key) {
+    var visits = byPlace[key].sort(function(a, b) { return compareVisits(b, a); });
+    var latest = visits[0];
+    var published = visits.filter(isVerified)[0];
+    if (!latest.id || !published || published === latest || keptVisitIds.indexOf(String(latest.id)) >= 0) return null;
+    var before = publicPlaceSummary(key, records);
+    var after = publicPlaceSummary(key, records.map(function(r) { return r === latest ? Object.assign({}, r, { status: '양호' }) : r; }));
+    var rows = Object.keys(before).filter(function(label) { return before[label] !== after[label]; })
+      .map(function(label) { return { label: label, before: before[label], after: after[label] }; });
+    var supply = existingSupplySegments(latest.extras || latest.extra_notes || '');
+    var status = segmentValue(supply, '보급물 상태');
+    var use = segmentValue(supply, '사용 가능 여부');
+    var reasons = [];
+    if (status === '없어짐' || status === '수리·교체 필요') reasons.push('보급물 상태: ' + status);
+    if (use === '쓰기 어려움') reasons.push('보급물 사용: ' + use);
+    rows.forEach(function(row) {
+      if (['출입구', '화장실', '메뉴'].indexOf(row.label) < 0 || !row.before) return;
+      if (!row.after) reasons.push(row.label + ' 정보가 지도에서 빠져요');
+      else if ((FACT_RANK[row.after] || 0) < (FACT_RANK[row.before] || 0)) reasons.push(row.label + ' 이용이 더 어려워졌어요');
+    });
+    var level = reasons.length ? 'urgent' : rows.length ? 'changed' : 'same';
+    // 지도 내용은 같아도 모니터링단이 더 살펴봐야 한다고 적었으면 한꺼번에 공개하지 않습니다.
+    var action = getRecordAction(latest);
+    if (isSupportReviewAction(action) || isRevisitAction(action)) {
+      reasons.push('모니터링단 최종 판단: ' + action);
+      if (level === 'same') level = 'changed';
+    }
+    return {
+      id: String(latest.id), name: latest.name || '', level: level, reasons: reasons, rows: rows,
+      same: Object.keys(before).filter(function(label) { return label !== '홈 소개' && before[label] && before[label] === after[label]; }),
+      latestDate: formatPrintDate(latest.date || latest.timestamp || ''), publishedDate: formatPrintDate(published.date || published.timestamp || ''),
+      purpose: visitPurposeFromExtras(latest.extras || latest.extra_notes), comment: latest.comment || '',
+      between: visits.indexOf(published) - 1
+    };
+  }).filter(Boolean);
+}
+
+function visitReviewCardHtml(v) {
+  var cell = function(text) { return text ? escapeHtml(text) : '정보 없음'; };
+  return '<div>' + escapeHtml([v.latestDate, v.purpose].filter(Boolean).join(' ')) + '</div>'
+    + v.reasons.map(function(t) { return '<div style="font-weight:700;color:var(--poor)">' + escapeHtml(t) + '</div>'; }).join('')
+    + (v.rows.length
+        ? '<table><thead><tr><td></td><th scope="col">지금 지도<br>(' + escapeHtml(v.publishedDate) + ')</th><th scope="col">공개하면<br>(' + escapeHtml(v.latestDate) + ')</th></tr></thead><tbody>'
+          + v.rows.map(function(row) {
+              return '<tr><th scope="row">' + escapeHtml(row.label) + '</th><td>' + cell(row.before) + '</td><td style="font-weight:700">' + (row.after ? escapeHtml(row.after) : '지도에서 빠져요') + '</td></tr>';
+            }).join('') + '</tbody></table>'
+        : '<div>공개해도 지도에 보이는 내용은 같아요.</div>')
+    + (v.rows.length && v.same.length ? '<div>그대로인 것: ' + escapeHtml(v.same.join(', ')) + '</div>' : '')
+    + (v.comment ? '<div style="margin-top:6px"><strong>모니터링단 의견</strong><br>' + escapeHtml(v.comment) + '</div>' : '')
+    + (v.between > 0 ? '<div style="margin-top:6px">그 사이에 공개하지 않은 방문이 ' + v.between + '건 더 있어요.</div>' : '')
+    + '<div class="visit-review-photos" role="status" style="margin-top:6px"></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'
+    + '<button type="button" class="sec-btn" data-review-act="photos" style="margin:0">사진 보기</button>'
+    + '<button type="button" class="sec-btn" data-review-act="records" style="margin:0">기록 모두 보기</button>'
+    + '<button type="button" class="sec-btn" data-review-act="keep" style="margin:0">지금 지도 그대로 두기</button>'
+    + '<button type="button" class="sec-btn primary" data-review-act="publish" style="margin:0">최근 방문 공개하기</button>'
+    + '</div>';
+}
+
+// 검색어를 칠 때마다 열어 둔 카드가 닫히지 않도록, 내용이 달라졌을 때만 다시 그립니다.
+var visitReviewDrawn = '';
+function renderVisitReview(reviews) {
+  var box = document.getElementById('visit-review');
+  var signature = JSON.stringify(reviews);
+  if (signature === visitReviewDrawn) return;
+  visitReviewDrawn = signature;
+  box.style.display = reviews.length ? 'block' : 'none';
+  box.innerHTML = reviews.length ? '<div id="visit-review-title" tabindex="-1" style="font-weight:700">최근 방문을 공개할지 정할 상점이 ' + reviews.length + '곳 있어요</div>' : '';
+  VISIT_REVIEW_GROUPS.forEach(function(group) {
+    var list = reviews.filter(function(v) { return v.level === group.level; });
+    if (!list.length) return;
+    var title = document.createElement('h3');
+    title.style.cssText = 'font-size:14px;font-weight:700;margin:14px 0 0;color:' + (group.level === 'urgent' ? 'var(--poor)' : 'var(--text)');
+    title.textContent = group.title + ' (' + list.length + '곳)';
+    box.appendChild(title);
+    list.forEach(function(v) {
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'sec-btn visit-review-toggle';
+      toggle.textContent = v.name;
+      toggle.setAttribute('aria-expanded', 'false');
+      var card = document.createElement('div');
+      card.className = 'visit-review-card';
+      card.style.display = 'none';
+      card.innerHTML = visitReviewCardHtml(v);
+      toggle.addEventListener('click', function() {
+        var open = card.style.display === 'none';
+        card.style.display = open ? 'block' : 'none';
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      card.addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-review-act]');
+        if (btn) handleVisitReview(btn.dataset.reviewAct, v, card);
+      });
+      box.appendChild(toggle);
+      box.appendChild(card);
+    });
+    if (group.level === 'same') {
+      var all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'sec-btn primary';
+      all.style.cssText = 'width:100%;margin:10px 0 0';
+      all.textContent = '달라진 게 없는 ' + list.length + '곳 모두 공개하기';
+      all.addEventListener('click', function() {
+        if (!confirm('지도 내용이 달라지지 않는 ' + list.length + '곳의 최근 방문을 공개할까요?\n\n' + list.map(function(v) { return v.name; }).join(', '))) return;
+        publishVisits(list);
+      });
+      box.appendChild(all);
+    }
+  });
+}
+
+function setVisitReviewBusy(busy) {
+  document.querySelectorAll('#visit-review button').forEach(function(b) { b.disabled = busy; });
+}
+function finishVisitReview(message) {
+  renderSettingsRecords();
+  updateDashboard();
+  renderMap();
+  renderRecords();
+  document.getElementById('visit-review-msg').textContent = message;
+  // 누른 버튼이 사라지므로, 남은 상점이 있으면 안내 제목으로 초점을 옮깁니다.
+  var title = document.getElementById('visit-review-title');
+  if (title) title.focus({ preventScroll: true });
+}
+
+async function publishVisits(list) {
+  setVisitReviewBusy(true);
+  var failed = [];
+  for (var i = 0; i < list.length; i++) {
+    try { await saveVisitStatus(list[i].id, '양호'); }
+    catch(e) { console.error('[공개 비교] 공개 실패:', e.message || e); failed.push(list[i].name); }
+  }
+  setVisitReviewBusy(false);
+  var done = list.length - failed.length;
+  finishVisitReview([
+    done && (list.length === 1 ? list[0].name + '의 최근 방문을 공개했어요.' : done + '곳의 최근 방문을 공개했어요.'),
+    failed.length && '공개하지 못한 상점: ' + failed.join(', ') + '. 잠시 후 다시 눌러 주세요.'
+  ].filter(Boolean).join(' '));
+}
+
+async function handleVisitReview(act, v, card) {
+  if (act === 'photos') {
+    var photos = card.querySelector('.visit-review-photos');
+    photos.textContent = '사진 불러오는 중...';
+    loadPhotosByRecordId(v.id, photos);
+  } else if (act === 'records') {
+    ['rec-filter-type','rec-filter-visit','rec-filter-action'].forEach(function(id) { document.getElementById(id).value = ''; });
+    document.getElementById('rec-search').value = v.name;
+    renderSettingsRecords();
+    document.getElementById('rec-search').scrollIntoView({ block: 'start' });
+  } else if (act === 'publish') {
+    publishVisits([v]);
+  } else if (act === 'keep') {
+    setVisitReviewBusy(true);
+    var result = await _supabase.rpc('keep_current_visit', { pin_input: managerSessionPin, p_record_id: v.id });
+    setVisitReviewBusy(false);
+    if (result.error) {
+      console.error('[공개 비교] 그대로 두기 실패:', result.error.message);
+      document.getElementById('visit-review-msg').textContent = '「그대로 두기」를 저장하지 못했어요. 잠시 후 다시 눌러 주세요.';
+      return;
+    }
+    keptVisitIds.push(v.id);
+    finishVisitReview(v.name + '은(는) 지금 지도 내용을 그대로 두었어요. 새 방문이 들어오면 다시 알려 드려요.');
+  }
 }
 
 function renderSettingsRecords() {
@@ -5186,18 +5383,10 @@ function renderSettingsRecords() {
     if (!byPlace[key]) byPlace[key] = [];
     byPlace[key].push(rr);
   });
-  // 지도에 공개된 방문보다 최근 방문이 아직 공개되지 않은 상점을 찾습니다. (기록 id → 공개된 방문)
-  var unpublishedLatest = {};
-  var unpublishedNames = [];
-  Object.keys(byPlace).forEach(function(key) {
-    var visits = byPlace[key].filter(function(x) { return getRecordType(x) === 'monitor'; })
-      .sort(function(a, b) { return compareVisits(b, a); });
-    var published = visits.filter(isVerified)[0];
-    if (!published || isVerified(visits[0])) return;
-    unpublishedLatest[visits[0].id] = published;
-    unpublishedNames.push(visits[0].name || '');
-  });
-  renderUnpublishedNotice(unpublishedNames);
+  var visitReviews = findVisitReviews(allRecords);
+  renderVisitReview(visitReviews);
+  var reviewById = {};
+  visitReviews.forEach(function(v) { reviewById[v.id] = v; });
   var records = allRecords.map(function(r, idx) {
     var copy = Object.assign({}, r);
     copy.__recordIndex = idx;
@@ -5333,7 +5522,8 @@ function renderSettingsRecords() {
             return '<option value="' + escapeHtml(opt) + '"' + (opt === pubCurrent ? ' selected' : '') + '>' + escapeHtml(pubLabelMap[opt] || opt) + '</option>';
           }).join('')
         + '</select>'
-        + (unpublishedLatest[r.id] ? '<div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--text)">최근 방문 기록이 아직 공개되지 않았어요. 지도에는 ' + escapeHtml(formatPrintDate(unpublishedLatest[r.id].date || unpublishedLatest[r.id].timestamp || '')) + ' 방문 내용이 보여요.</div>' : '')
+        + (reviewById[r.id] ? '<div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--text)">최근 방문 기록이 아직 공개되지 않았어요. 지도에는 ' + escapeHtml(reviewById[r.id].publishedDate) + ' 방문 내용이 보여요.</div>' : '')
+        + (!isVerified(r) && keptVisitIds.indexOf(String(r.id)) >= 0 ? '<div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--text)">지금 지도 내용을 그대로 두기로 한 기록이에요. 공개하려면 위에서 「양호」를 골라 주세요.</div>' : '')
         + '<div class="pub-status-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;min-height:16px;color:#1a5c4a"></div>';
       div.appendChild(pubWrap);
       var pubSelect = pubWrap.querySelector('select');
@@ -5444,6 +5634,10 @@ async function syncRecordsFromSupabase(force) {
       showToast('settings-toast', '⚠️ 관리자 데이터 불러오기 오류: ' + error.message, 'error');
       return getRecords(); // 기존 데이터 유지, 덮어쓰지 않음
     }
+    // '지금 지도 그대로 두기'로 정한 방문 목록 (불러오지 못해도 기록 조회는 계속합니다)
+    var kept = await _supabase.rpc('get_kept_visits', { pin_input: managerSessionPin });
+    if (kept.error) console.warn('[공개 비교] 그대로 두기 목록 오류:', kept.error.message);
+    else keptVisitIds = (kept.data || []).map(String);
   } else if (monitorUnlocked && monitorSessionPin) {
     // 모니터링단 인증: 상세 데이터 (개인정보 제외)
     console.log('[조회] 모니터링단 상세 데이터 RPC 조회');
