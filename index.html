@@ -127,12 +127,13 @@
   .supply-check-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .supply-check-list .check-item { align-items: center; padding: 8px 9px; gap: 8px; min-height: 42px; }
   .supply-check-list .check-item .item-name { font-size: 14px; line-height: 1.35; }
-  .rating-group { display: flex; gap: 8px; }
-  .rating-btn { flex: 1; padding: 10px 6px; font-family: 'Noto Sans KR', sans-serif; font-size: 14px; font-weight: 500; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); cursor: pointer; transition: all 0.15s; color: var(--text-muted); }
+  .rating-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rating-btn { flex: 1 1 28%; padding: 10px 6px; font-family: 'Noto Sans KR', sans-serif; font-size: 14px; font-weight: 500; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); cursor: pointer; transition: all 0.15s; color: var(--text-muted); }
   .rating-btn:hover { border-color: #aaa; color: var(--text); }
   .rating-btn.sel-good { background: var(--good-bg); border-color: var(--good); color: var(--good); font-weight: 700; }
   .rating-btn.sel-fair { background: var(--fair-bg); border-color: var(--fair); color: var(--fair); font-weight: 700; }
   .rating-btn.sel-poor { background: var(--poor-bg); border-color: var(--poor); color: var(--poor); font-weight: 700; }
+  .rating-btn.sel-unknown, .rating-btn.sel-absent { background: #eef0f3; border-color: #4b5563; color: #374151; font-weight: 700; }
   .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
   .pill { display: flex; align-items: center; gap: 5px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 20px; font-family: 'Noto Sans KR', sans-serif; font-size: 13px; color: var(--text-muted); background: var(--white); cursor: pointer; transition: all 0.15s; user-select: none; }
   .pill.active-yes { border-color: var(--poor); color: var(--poor); background: var(--poor-bg); }
@@ -520,7 +521,7 @@
   <div id="apply-form-apply">
   <div class="notice">
     <strong>여기도 있으면 좋겠어요!</strong><br>
-    지역주민 누구나 점자메뉴판, QR 텍스트 메뉴, 경사로 등 접근성 개선이 필요한 장소를 알려줄 수 있어요.<br>
+    지역주민 누구나 점자메뉴판·QR 메뉴, 쉬운 메뉴판, 경사로 등 접근성 개선이 필요한 장소를 알려줄 수 있어요.<br>
     <span style="display:inline-block;margin-top:6px;font-size:12px;background:rgba(26,140,110,0.12);padding:4px 10px;border-radius:12px;color:#1a5c4a">경사로는 현장 확인 후 지원 가능 여부를 안내드립니다.</span>
   </div>
   <div class="card">
@@ -544,17 +545,17 @@
     <div class="card-title">신청 항목</div>
     <div class="check-list">
       <label class="check-item">
-        <input type="checkbox" id="a_braille"  aria-label="점자메뉴판 신청"/>
+        <input type="checkbox" id="a_braille"  aria-label="점자메뉴판·QR 메뉴 신청"/>
         <div class="item-info">
-          <div class="item-name"><span aria-hidden="true">📖</span> 점자메뉴판</div>
-          <div class="item-desc">시각장애인을 위한 음식·메뉴 안내용 점자 메뉴판</div>
+          <div class="item-name"><span aria-hidden="true">📖</span> 점자메뉴판·QR 메뉴</div>
+          <div class="item-desc">점자로 읽는 메뉴판과, 휴대폰으로 메뉴를 글자로 확인하는 QR 메뉴를 함께 드려요</div>
         </div>
       </label>
       <label class="check-item">
-        <input type="checkbox" id="a_qr"  aria-label="QR 텍스트 메뉴 신청"/>
+        <input type="checkbox" id="a_easy"  aria-label="쉬운 메뉴판 신청. 수량이 적어 확인 후 안내드려요"/>
         <div class="item-info">
-          <div class="item-name"><span aria-hidden="true">🔗</span> QR 텍스트 메뉴</div>
-          <div class="item-desc">휴대폰으로 메뉴를 텍스트로 확인할 수 있는 QR 메뉴</div>
+          <div class="item-name"><span aria-hidden="true">🖼️</span> 쉬운 메뉴판</div>
+          <div class="item-desc">그림과 쉬운 말로 메뉴를 알아보기 쉽게 만든 메뉴판이에요. 수량이 적어 확인 후 안내드려요</div>
         </div>
       </label>
       <label class="check-item">
@@ -562,13 +563,6 @@
         <div class="item-info">
           <div class="item-name"><span aria-hidden="true">♿</span> 경사로</div>
           <div class="item-desc">휠체어·유모차 이용자를 위한 출입구 경사로</div>
-        </div>
-      </label>
-      <label class="check-item">
-        <input type="checkbox" id="a_sign"  aria-label="안내 스티커·도움벨 신청"/>
-        <div class="item-info">
-          <div class="item-name"><span aria-hidden="true">🏷️</span> 안내 스티커·도움벨</div>
-          <div class="item-desc">경사로·점자메뉴판·QR 안내를 쉽게 확인할 수 있는 표시</div>
         </div>
       </label>
       <label class="check-item">
@@ -738,8 +732,9 @@
       <div id="m_visit_notice" class="notice" style="display:none;margin:10px 0 0"></div>
     </div>
   </div>
-  <div class="card">
+  <div class="card" id="m_rating_card" style="display:none">
     <div class="card-title">항목별 평가</div>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin:-4px 0 12px">눈으로 보고 답할 수 있는 만큼만 골라 주세요. 확인하지 못했으면 「확인 못함」을 골라 주세요.</p>
     <div class="field">
       <label class="field-label">출입구 및 경사로 접근성</label>
       <div id="r2-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 문턱이 없거나 경사로가 있어 휠체어·유모차가 혼자 들어갈 수 있어요 · 보통: 도움을 받으면 들어갈 수 있어요 · 미흡: 턱이 높아 들어가기 어려워요</div>
@@ -747,6 +742,7 @@
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r2','rg_r2',this,'good')"><span aria-hidden="true">👍</span> 좋음</button>
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r2','rg_r2',this,'fair')"><span aria-hidden="true">😐</span> 보통</button>
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r2','rg_r2',this,'poor')"><span aria-hidden="true">👎</span> 미흡</button>
+        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r2','rg_r2',this,'unknown')">확인 못함</button>
       </div>
       <input type="hidden" id="m_r2" />
     </div>
@@ -757,26 +753,19 @@
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r4','rg_r4',this,'good')"><span aria-hidden="true">👍</span> 좋음</button>
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r4','rg_r4',this,'fair')"><span aria-hidden="true">😐</span> 보통</button>
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r4','rg_r4',this,'poor')"><span aria-hidden="true">👎</span> 미흡</button>
+        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r4','rg_r4',this,'unknown')">확인 못함</button>
       </div>
       <input type="hidden" id="m_r4" />
     </div>
-    <div class="field">
-      <label class="field-label">점자메뉴판·QR 메뉴 이용</label>
-      <div id="r1-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 점자·음성·QR 등으로 메뉴를 스스로 확인할 수 있어요 · 보통: 직원 설명이 있으면 확인 가능해요 · 미흡: 메뉴 확인 방법이 없어요</div>
-      <div class="rating-group" id="rg_r1" role="radiogroup" aria-label="점자메뉴판·QR 메뉴 이용 평가" aria-describedby="r1-criteria">
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r1','rg_r1',this,'good')"><span aria-hidden="true">👍</span> 좋음</button>
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r1','rg_r1',this,'fair')"><span aria-hidden="true">😐</span> 보통</button>
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r1','rg_r1',this,'poor')"><span aria-hidden="true">👎</span> 미흡</button>
-      </div>
-      <input type="hidden" id="m_r1" />
-    </div>
-    <div class="field">
+    <div class="field" id="m_toilet_field">
       <label class="field-label">화장실 접근성</label>
-      <div id="r3-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 휠체어로 진입해 혼자 이용할 수 있어요 · 보통: 공간이 좁거나 손잡이가 부족해 불편함이 있어요 · 미흡: 휠체어 진입이 어렵거나 화장실이 없어요</div>
+      <div id="r3-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 휠체어로 진입해 혼자 이용할 수 있어요 · 보통: 공간이 좁거나 손잡이가 부족해 불편함이 있어요 · 미흡: 휠체어 진입이 어려워요</div>
       <div class="rating-group" id="rg_r3" role="radiogroup" aria-label="화장실 접근성 평가" aria-describedby="r3-criteria">
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'good')"><span aria-hidden="true">👍</span> 좋음</button>
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'fair')"><span aria-hidden="true">😐</span> 보통</button>
         <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'poor')"><span aria-hidden="true">👎</span> 미흡</button>
+        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'absent')">가게 안에 없음</button>
+        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'unknown')">확인 못함</button>
       </div>
       <input type="hidden" id="m_r3" />
     </div>
@@ -787,42 +776,36 @@
       <label class="field-label">설치된 물품</label>
       <div class="check-list supply-check-list">
         <label class="check-item"><input type="checkbox" name="m_supply_items" value="경사로" /><div class="item-info"><div class="item-name">경사로</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_items" value="점자메뉴판" /><div class="item-info"><div class="item-name">점자메뉴판</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_items" value="QR 텍스트 메뉴" /><div class="item-info"><div class="item-name">QR 텍스트 메뉴</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_items" value="현판스티커·도움벨" /><div class="item-info"><div class="item-name">현판스티커·도움벨</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_supply_items" value="점자메뉴판·QR 메뉴" /><div class="item-info"><div class="item-name">점자메뉴판·QR 메뉴</div></div></label>
+        <label class="check-item"><input type="checkbox" id="m_supply_items_other" name="m_supply_items" value="기타" onchange="var el=document.getElementById('m_supply_items_other_text');el.style.display=this.checked?'block':'none';if(!this.checked)el.value=''" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
+      <input type="text" id="m_supply_items_other_text" aria-label="기타 물품 이름" placeholder="기타 물품 이름을 적어주세요" style="display:none;margin-top:8px" />
     </div>
     <div class="field">
       <label class="field-label" for="m_supply_status">보급물 상태</label>
-      <select id="m_supply_status">
+      <select id="m_supply_status" onchange="updateSupplyFields()">
         <option value="">선택해 주세요</option>
-        <option value="양호">양호</option>
-        <option value="일부 보완 필요">일부 보완 필요</option>
-        <option value="교체 필요">교체 필요</option>
-        <option value="폐기·철거됨">폐기·철거됨</option>
-        <option value="확인 필요">확인 필요</option>
+        <option value="잘 있음">잘 있음</option>
+        <option value="수리·교체 필요">수리·교체 필요</option>
+        <option value="없어짐">없어짐</option>
+        <option value="확인 못함">확인 못함</option>
       </select>
     </div>
-    <div class="field">
+    <div class="field" id="m_supply_use_field">
       <label class="field-label" for="m_supply_use">바로 사용할 수 있나요?</label>
-      <select id="m_supply_use">
+      <select id="m_supply_use" onchange="updateSupplyFields()">
         <option value="">선택해 주세요</option>
-        <option value="바로 사용 가능">바로 사용 가능</option>
-        <option value="요청 시 사용 가능">요청 시 사용 가능</option>
-        <option value="위치 확인 어려움">위치 확인 어려움</option>
-        <option value="사용 어려움">사용 어려움</option>
-        <option value="해당 없음">해당 없음</option>
+        <option value="바로 쓸 수 있음">바로 쓸 수 있음</option>
+        <option value="직원에게 말하면 쓸 수 있음">직원에게 말하면 쓸 수 있음</option>
+        <option value="쓰기 어려움">쓰기 어려움</option>
       </select>
     </div>
-    <div class="field">
+    <div class="field" id="m_supply_support_field" style="display:none">
       <label class="field-label">보급물 관련 개선이 필요한 부분</label>
       <div class="check-list supply-check-list">
         <label class="check-item"><input type="checkbox" name="m_supply_support" value="경사로 보완" /><div class="item-info"><div class="item-name">경사로 보완</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_support" value="점자메뉴판 수정" /><div class="item-info"><div class="item-name">점자메뉴판 수정</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_support" value="QR 메뉴 수정" /><div class="item-info"><div class="item-name">QR 메뉴 수정</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_support" value="안내 스티커·도움벨 보완" /><div class="item-info"><div class="item-name">안내 스티커·도움벨 보완</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_supply_support" value="점자메뉴판·QR 메뉴 수정" /><div class="item-info"><div class="item-name">점자메뉴판·QR 메뉴 수정</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_supply_support" value="직원 안내 필요" /><div class="item-info"><div class="item-name">직원 안내 필요</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_supply_support" value="없음" /><div class="item-info"><div class="item-name">없음</div></div></label>
         <label class="check-item"><input type="checkbox" id="m_supply_support_other" name="m_supply_support" value="기타" onchange="document.getElementById('m_supply_support_other_text').style.display=this.checked?'block':'none'" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
       <input type="text" id="m_supply_support_other_text" placeholder="기타 내용을 적어주세요" style="display:none;margin-top:8px" />
@@ -831,12 +814,11 @@
       <label class="field-label" for="m_supply_recommend">무장애지도에 소개할 만한가요?</label>
       <select id="m_supply_recommend">
         <option value="">선택해 주세요</option>
-        <option value="소개 추천">소개 추천</option>
-        <option value="일부 정보 확인 후 추천">일부 정보 확인 후 추천</option>
-        <option value="추천 어려움">추천 어려움</option>
-        <option value="판단 보류">판단 보류</option>
+        <option value="소개 추천">추천</option>
+        <option value="더 확인 필요">더 확인 필요</option>
+        <option value="추천 안 함">추천 안 함</option>
       </select>
-      <p style="font-size:12px;color:var(--text-muted);margin-top:5px">보급물이 잘 쓰이고 있어 다른 분들께 소개할 만하면 '소개 추천'을 골라주세요.</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:5px">보급물이 잘 쓰이고 있어 다른 분들께 소개할 만하면 '추천'을 골라주세요.</p>
     </div>
     <div class="field">
       <label class="field-label" for="m_supply_memo">기타 의견 또는 실제 이용 경험<span class="opt">(선택)</span></label>
@@ -862,10 +844,9 @@
       <label class="field-label" for="m_comfort_recommend">무장애지도에 소개할 만한가요?</label>
       <select id="m_comfort_recommend">
         <option value="">선택해 주세요</option>
-        <option value="소개 추천">소개 추천</option>
-        <option value="일부 정보 확인 후 추천">일부 정보 확인 후 추천</option>
-        <option value="추천 어려움">추천 어려움</option>
-        <option value="판단 보류">판단 보류</option>
+        <option value="소개 추천">추천</option>
+        <option value="더 확인 필요">더 확인 필요</option>
+        <option value="추천 안 함">추천 안 함</option>
       </select>
       <input type="text" id="m_comfort_recommend_reason" placeholder="소개하고 싶은 이유나 추가 확인이 필요한 내용을 간단히 적어주세요." style="margin-top:8px" />
     </div>
@@ -873,9 +854,8 @@
       <label class="field-label">추가 지원이 있으면 더 좋아질 부분이 있나요?</label>
       <div class="check-list supply-check-list">
         <label class="check-item"><input type="checkbox" name="m_comfort_support" value="경사로" /><div class="item-info"><div class="item-name">경사로</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_comfort_support" value="점자메뉴판" /><div class="item-info"><div class="item-name">점자메뉴판</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_comfort_support" value="QR 텍스트 메뉴" /><div class="item-info"><div class="item-name">QR 텍스트 메뉴</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_comfort_support" value="안내 스티커·도움벨" /><div class="item-info"><div class="item-name">안내 스티커·도움벨</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_comfort_support" value="점자메뉴판·QR 메뉴" /><div class="item-info"><div class="item-name">점자메뉴판·QR 메뉴</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_comfort_support" value="쉬운 메뉴판" /><div class="item-info"><div class="item-name">쉬운 메뉴판</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_support" value="추가 지원 필요 없음" /><div class="item-info"><div class="item-name">추가 지원 필요 없음</div></div></label>
         <label class="check-item"><input type="checkbox" id="m_comfort_support_other" name="m_comfort_support" value="기타" onchange="var el=document.getElementById('m_comfort_support_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
@@ -888,9 +868,8 @@
       <label class="field-label">필요해 보이는 지원은 무엇인가요?</label>
       <div class="check-list supply-check-list">
         <label class="check-item"><input type="checkbox" name="m_needed_support" value="경사로" /><div class="item-info"><div class="item-name">경사로</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_needed_support" value="점자메뉴판" /><div class="item-info"><div class="item-name">점자메뉴판</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_needed_support" value="QR 텍스트 메뉴" /><div class="item-info"><div class="item-name">QR 텍스트 메뉴</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_needed_support" value="안내 스티커·도움벨" /><div class="item-info"><div class="item-name">안내 스티커·도움벨</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_needed_support" value="점자메뉴판·QR 메뉴" /><div class="item-info"><div class="item-name">점자메뉴판·QR 메뉴</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_needed_support" value="쉬운 메뉴판" /><div class="item-info"><div class="item-name">쉬운 메뉴판</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_needed_support" value="재방문 상담" /><div class="item-info"><div class="item-name">재방문 상담</div></div></label>
         <label class="check-item"><input type="checkbox" id="m_needed_support_other" name="m_needed_support" value="기타" onchange="var el=document.getElementById('m_needed_support_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
@@ -900,19 +879,10 @@
       <label class="field-label" for="m_store_intent">상점의 의사는 어떤가요?</label>
       <select id="m_store_intent">
         <option value="">선택해 주세요</option>
-        <option value="지원 희망">지원 희망</option>
-        <option value="검토 희망">검토 희망</option>
-        <option value="원하지 않음">원하지 않음</option>
-        <option value="확인 못함">확인 못함</option>
-      </select>
-    </div>
-    <div class="field">
-      <label class="field-label" for="m_manager_recheck">담당자 재확인이 필요한가요?</label>
-      <select id="m_manager_recheck">
-        <option value="">선택해 주세요</option>
-        <option value="필요">필요</option>
-        <option value="불필요">불필요</option>
-        <option value="판단 어려움">판단 어려움</option>
+        <option value="신청할게요">신청할게요</option>
+        <option value="고민해 볼게요">고민해 볼게요</option>
+        <option value="안 할게요">안 할게요</option>
+        <option value="못 물어봤어요">못 물어봤어요</option>
       </select>
     </div>
   </div>
@@ -1150,7 +1120,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.3';
+const APP_VERSION = '2026-12-25.4';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1686,12 +1656,12 @@ function keepFocusVisible(fallbackEl) {
 function setRating(fieldId, groupId, btn, level) {
   focusWithoutScroll(btn);
   document.getElementById(groupId).querySelectorAll('.rating-btn').forEach(b => {
-    b.classList.remove('sel-good','sel-fair','sel-poor');
+    b.classList.remove('sel-good','sel-fair','sel-poor','sel-unknown','sel-absent');
     b.setAttribute('aria-checked', 'false');
   });
   btn.classList.add('sel-' + level);
   btn.setAttribute('aria-checked', 'true');
-  var ratingLabel = level === 'good' ? '좋음' : level === 'fair' ? '보통' : '미흡';
+  var ratingLabel = { good: '좋음', fair: '보통', poor: '미흡', unknown: '확인 못함', absent: '가게 안에 없음' }[level];
   document.getElementById(fieldId).value = ratingLabel;
   announceForSR(ratingLabel + ' 선택됨');
 }
@@ -1710,6 +1680,38 @@ document.querySelectorAll('.rating-group').forEach(function(group) {
   });
 });
 
+// 방문 목적에 맞는 평가 항목만 보여 줍니다. 숨긴 항목에 골라 둔 답은 지웁니다.
+// 기존 보급처: 평가 없음 / 이용하기 편한 상점: 출입구·실내·화장실 / 지원이 필요한 상점: 출입구·실내
+function clearRating(num) {
+  document.getElementById('m_r' + num).value = '';
+  document.querySelectorAll('#rg_r' + num + ' .rating-btn').forEach(function(b) {
+    b.classList.remove('sel-good','sel-fair','sel-poor','sel-unknown','sel-absent');
+    b.setAttribute('aria-checked', 'false');
+  });
+}
+function updateRatingFields(visitType) {
+  var showRatings = visitType === '이용하기 편한 상점 확인' || visitType === '지원이 필요한 상점 확인';
+  var showToilet = visitType === '이용하기 편한 상점 확인';
+  document.getElementById('m_rating_card').style.display = showRatings ? 'block' : 'none';
+  document.getElementById('m_toilet_field').style.display = showToilet ? 'block' : 'none';
+  if (!showRatings) { clearRating(2); clearRating(4); }
+  if (!showToilet) clearRating(3);
+}
+// 보급물이 없어졌으면 사용 여부를, 문제가 없으면 개선할 부분을 묻지 않습니다.
+function updateSupplyFields() {
+  var status = document.getElementById('m_supply_status').value;
+  var use = document.getElementById('m_supply_use');
+  document.getElementById('m_supply_use_field').style.display = status === '없어짐' ? 'none' : 'block';
+  if (status === '없어짐') use.value = '';
+  var needsFix = status === '수리·교체 필요' || use.value === '쓰기 어려움';
+  document.getElementById('m_supply_support_field').style.display = needsFix ? 'block' : 'none';
+  if (!needsFix) {
+    document.querySelectorAll('input[name="m_supply_support"]').forEach(function(el) { el.checked = false; });
+    var otherText = document.getElementById('m_supply_support_other_text');
+    otherText.value = '';
+    otherText.style.display = 'none';
+  }
+}
 function setMonitorVisitType(value) {
   var messages = {
     '기존 보급처 확인': '기존에 설치된 경사로, 점자메뉴판, QR 메뉴가 잘 관리되고 있는지 확인해주세요.',
@@ -1725,6 +1727,7 @@ function setMonitorVisitType(value) {
   if (comfortStoreCard) comfortStoreCard.style.display = value === '이용하기 편한 상점 확인' ? 'block' : 'none';
   var supportNeededCard = document.getElementById('m_support_needed_card');
   if (supportNeededCard) supportNeededCard.style.display = value === '지원이 필요한 상점 확인' ? 'block' : 'none';
+  updateRatingFields(value);
   if (value !== '기존 보급처 확인') resetExistingSupplyFields();
   if (value !== '이용하기 편한 상점 확인') resetComfortStoreFields();
   if (value !== '지원이 필요한 상점 확인') resetSupportNeededFields();
@@ -1740,6 +1743,9 @@ function resetExistingSupplyFields() {
   if (memo) memo.value = '';
   var otherText = document.getElementById('m_supply_support_other_text');
   if (otherText) { otherText.value = ''; otherText.style.display = 'none'; }
+  var itemsOther = document.getElementById('m_supply_items_other_text');
+  if (itemsOther) { itemsOther.value = ''; itemsOther.style.display = 'none'; }
+  updateSupplyFields();
 }
 function resetComfortStoreFields() {
   document.querySelectorAll('input[name="m_comfort_good"], input[name="m_comfort_support"]').forEach(function(el) { el.checked = false; });
@@ -1753,7 +1759,7 @@ function resetComfortStoreFields() {
 }
 function resetSupportNeededFields() {
   document.querySelectorAll('input[name="m_needed_support"]').forEach(function(el) { el.checked = false; });
-  ['m_store_intent','m_manager_recheck','m_needed_support_other_text'].forEach(function(id) {
+  ['m_store_intent','m_needed_support_other_text'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) {
       el.value = '';
@@ -1774,7 +1780,7 @@ function checkedValuesWithOther(name, otherTextId) {
   });
 }
 function existingSupplyNotes() {
-  var items = checkedValues('m_supply_items');
+  var items = checkedValuesWithOther('m_supply_items', 'm_supply_items_other_text');
   var status = document.getElementById('m_supply_status').value;
   var use = document.getElementById('m_supply_use').value;
   var recommendEl = document.getElementById('m_supply_recommend');
@@ -1809,11 +1815,9 @@ function comfortStoreNotes() {
 function supportNeededNotes() {
   var support = checkedValuesWithOther('m_needed_support', 'm_needed_support_other_text');
   var intent = document.getElementById('m_store_intent').value;
-  var recheck = document.getElementById('m_manager_recheck').value;
   return [
     support.length && '필요해 보이는 지원: ' + support.join(' · '),
-    intent && '상점의 의사: ' + intent,
-    recheck && '담당자 재확인: ' + recheck
+    intent && '상점의 의사: ' + intent
   ].filter(Boolean);
 }
 function selectPill(val) {
@@ -1970,9 +1974,8 @@ async function submitApply() {
   const applyname = document.getElementById('a_applyname').value.trim();
   const phone = document.getElementById('a_phone').value.trim();
   const braille = document.getElementById('a_braille').checked;
-  const qr = document.getElementById('a_qr').checked;
+  const easy = document.getElementById('a_easy').checked;
   const ramp = document.getElementById('a_ramp').checked;
-  const sign = document.getElementById('a_sign').checked;
   const other = document.getElementById('a_other').checked;
   const memo = document.getElementById('a_memo').value.trim();
   const privacy = document.getElementById('a_privacy').checked;
@@ -1981,10 +1984,10 @@ async function submitApply() {
 
   if (!applyname) { showToast('apply-toast','이름 또는 닉네임을 입력해 주세요.','error'); return; }
   if (!phone) { showToast('apply-toast','연락처를 입력해 주세요.','error'); return; }
-  if (!braille && !qr && !ramp && !sign && !other) { showToast('apply-toast','신청 항목을 하나 이상 선택해 주세요.','error'); return; }
+  if (!braille && !easy && !ramp && !other) { showToast('apply-toast','신청 항목을 하나 이상 선택해 주세요.','error'); return; }
   const otherDetail = document.getElementById('a_other_detail').value.trim();
   const otherLabel = other ? (otherDetail ? '기타(' + otherDetail + ')' : '기타') : '';
-  const items = [braille && '점자메뉴판', qr && 'QR 텍스트 메뉴', ramp && '경사로', sign && '안내 스티커·도움벨', otherLabel].filter(Boolean).join(', ');
+  const items = [braille && '점자메뉴판·QR 메뉴', easy && '쉬운 메뉴판', ramp && '경사로', otherLabel].filter(Boolean).join(', ');
   const ts = new Date().toLocaleString('ko-KR');
   setLoading('apply-btn', true, '신청 제출하기');
 
@@ -2022,7 +2025,7 @@ async function submitApply() {
   sendMailNotify('apply', { name, addr, items, timestamp: ts });
   showToast('apply-toast','✅ 신청이 접수되었습니다. 담당자가 확인 후 연락드릴게요!','success');
   ['a_name','a_addr','a_applyname','a_phone','a_memo','a_other_detail','a_lat','a_lng','a_place_id'].forEach(id => document.getElementById(id).value = '');
-  ['a_braille','a_qr','a_ramp','a_sign','a_other'].forEach(id => document.getElementById(id).checked = false);
+  ['a_braille','a_easy','a_ramp','a_other'].forEach(id => document.getElementById(id).checked = false);
   document.getElementById('other-input-wrap').style.display = 'none';
   document.getElementById('a_privacy').checked = false;
   setLoading('apply-btn', false, '신청 제출하기');
@@ -2190,7 +2193,7 @@ async function submitMonitor() {
   const placeId = document.getElementById('m_place_id').value.trim() || null;
   const date = document.getElementById('m_date').value;
   const comment = document.getElementById('m_comment').value.trim();
-  const r1 = document.getElementById('m_r1').value;
+  const r1 = ''; // 점자메뉴판 평가는 더 묻지 않고, 기존 보급처의 보급물 상태로 확인합니다. (예전 기록은 그대로)
   const r2 = document.getElementById('m_r2').value;
   const r3 = document.getElementById('m_r3').value;
   const r4 = document.getElementById('m_r4').value;
@@ -2304,8 +2307,7 @@ async function submitMonitor() {
   if (_pnameEl) _pnameEl.value = '';
   updateActivityKind();
   // 평가 버튼 초기화
-  ['m_r1','m_r2','m_r3','m_r4'].forEach(function(id) { document.getElementById(id).value = ''; });
-  document.querySelectorAll('.rating-btn').forEach(function(b) { b.classList.remove('sel-good','sel-fair','sel-poor'); b.setAttribute('aria-pressed','false'); b.setAttribute('aria-checked','false'); });
+  updateRatingFields('');
   var visitNotice = document.getElementById('m_visit_notice');
   document.getElementById('m_visit_type').value = '';
   if (visitNotice) { visitNotice.textContent = ''; visitNotice.style.display = 'none'; }
@@ -3912,7 +3914,7 @@ function renderEditForm(r) {
       return `<option value="" ${cur ? '' : 'selected'}>${blankLabel}</option>`
         + all.map(v => `<option value="${escapeHtml(v)}" ${cur === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
     };
-    const ratingOptions = (id, val) => optionsWithBlank(['좋음','보통','미흡'], val, '미확인');
+    const ratingOptions = (id, val) => optionsWithBlank(id === 'r3' ? ['좋음','보통','미흡','가게 안에 없음','확인 못함'] : ['좋음','보통','미흡','확인 못함'], val, '미확인');
     const editAction = normalizeActionValue(r.action_raw !== undefined ? r.action_raw : r.action);
     const editIsPersonal = (r.team_name || '') === '개인 수시 확인';
     const editTeamNames = (function() {
@@ -3950,7 +3952,7 @@ function renderEditForm(r) {
       </div>
       <div class="field"><label class="field-label" for="ef_r2">경사로</label><select id="ef_r2" aria-label="경사로 평가">${ratingOptions('r2',r.r2)}</select></div>
       <div class="field"><label class="field-label" for="ef_r4">실내이동</label><select id="ef_r4" aria-label="실내 이동 및 이용 편의 평가">${ratingOptions('r4',r.r4)}</select></div>
-      <div class="field"><label class="field-label" for="ef_r1">점자메뉴판</label><select id="ef_r1" aria-label="점자메뉴판 평가">${ratingOptions('r1',r.r1)}</select></div>
+      <div class="field" style="${r.r1 ? '' : 'display:none'}"><label class="field-label" for="ef_r1">점자메뉴판</label><select id="ef_r1" aria-label="점자메뉴판 평가">${ratingOptions('r1',r.r1)}</select></div>
       <div class="field"><label class="field-label" for="ef_r3">화장실</label><select id="ef_r3" aria-label="화장실 평가">${ratingOptions('r3',r.r3)}</select></div>
       <div class="field"><label class="field-label" for="ef_action">최종 판단<span class="opt">(모니터링단 기록)</span></label>
         <select id="ef_action" aria-label="조치 필요 여부">
