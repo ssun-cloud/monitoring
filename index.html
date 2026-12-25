@@ -685,17 +685,18 @@
     <div class="card-title">장소 정보</div>
     <div class="field">
       <label class="field-label" for="m_place">장소명<span class="req">*</span></label>
-      <input type="text" id="m_place" placeholder="예) 삼청로 카페거리" aria-label="장소명" />
+      <input type="text" id="m_place" placeholder="예) 삼청로 카페거리" aria-label="장소명" onchange="showPastVisits()" />
     </div>
     <div class="field">
       <label class="field-label" for="m_addr">주소<span class="req">*</span></label>
       <div style="display:flex;gap:8px">
-        <input type="text" id="m_addr" placeholder="상호명 검색으로 자동 입력돼요" aria-label="모니터링 주소" style="flex:1" />
+        <input type="text" id="m_addr" placeholder="상호명 검색으로 자동 입력돼요" aria-label="모니터링 주소" onchange="showPastVisits()" style="flex:1" />
         <button type="button" onclick="openPlaceSearch('monitor')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
       </div>
       <input type="hidden" id="m_lat" />
       <input type="hidden" id="m_lng" />
       <input type="hidden" id="m_place_id" />
+      <div id="m_past_visits" role="status" style="font-size:13px;line-height:1.7;color:var(--text);margin-top:8px"></div>
     </div>
     <div class="field">
       <label class="field-label" for="m_date">모니터링 날짜<span class="req">*</span></label>
@@ -1085,6 +1086,7 @@
     </div>
     <div class="card">
       <div class="card-title">전체 기록</div>
+      <div id="settings-unpublished-notice" role="status" class="notice" style="display:none;margin:0 0 10px"></div>
       <input type="search" id="rec-search" placeholder="상점 이름으로 검색" aria-label="전체 기록에서 상점 이름 검색" oninput="renderSettingsRecords()" style="width:100%;margin-bottom:8px" />
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <select id="rec-filter-type" onchange="renderSettingsRecords()" aria-label="유형 필터" style="flex:1;min-width:100px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif">
@@ -1148,7 +1150,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.7';
+const APP_VERSION = '2026-12-25.8';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -2351,6 +2353,7 @@ async function submitMonitor() {
   document.getElementById('m_lat').value = '';
   document.getElementById('m_lng').value = '';
   document.getElementById('m_place_id').value = '';
+  showPastVisits();
   document.getElementById('m_comment').value = '';
   document.getElementById('m_team').value = '';
   updateMonitorTeamMembers();
@@ -3100,17 +3103,19 @@ var ENTRANCE_FACTS = { '좋음': '휠체어로 혼자 들어갈 수 있어요', 
 var TOILET_FACTS = { '휠체어로 이용 가능': '휠체어로 이용할 수 있어요', '있지만 이용 어려움': '있지만 이용하기 어려워요', '가게 안에 없음': '가게 안에 없어요' };
 // 새로 보급한 뒤 '기존 보급처 확인'으로 다시 방문해 공개했으면, 소개할지는 그 최근 기록을 따릅니다.
 function isSupplyRecheckedLater(r, records) {
-  if (!r.place_id || visitPurposeFromExtras(r.extras || r.extra_notes) !== '새로 보급한 상점') return false;
+  if (visitPurposeFromExtras(r.extras || r.extra_notes) !== '새로 보급한 상점') return false;
+  var key = placeKeyOf(r, records);
   return records.some(function(o) {
-    return o.place_id === r.place_id && isVerified(o) && recordSortKey(o) > recordSortKey(r)
+    return isVerified(o) && compareVisits(o, r) > 0 && placeKeyOf(o, records) === key
       && visitPurposeFromExtras(o.extras || o.extra_notes) === '기존 보급처 확인';
   });
 }
 function placeFacts(rec, allRecords) {
-  var visits = (allRecords || []).filter(function(r) {
+  var key = placeKeyOf(rec, allRecords);
+  var visits = allRecords.filter(function(r) {
     if (getRecordType(r) !== 'monitor' || !isVerified(r)) return false;
-    return rec.place_id ? r.place_id === rec.place_id : String(r.id) === String(rec.id);
-  }).sort(function(a, b) { return recordSortKey(b) - recordSortKey(a); });
+    return placeKeyOf(r, allRecords) === key;
+  }).sort(function(a, b) { return compareVisits(b, a); });
   var entrance = '', toilet = '', menu = '';
   var rampGone = false, menuGone = false; // 최근 방문에서 없어졌다고 적은 보급물은 예전 기록에서도 가져오지 않습니다.
   visits.forEach(function(r) {
@@ -3170,7 +3175,7 @@ function renderHomeRecommendList(records) {
     return typeMatches(r, 'recommend') || (isComfortStoreRecommended(r) && !isSupplyRecheckedLater(r, records));
   });
   // 같은 장소에 추천과 모니터링 기록이 모두 있으면 하나로 묶습니다.
-  const verified = groupRecordsByPlace(picked)
+  const verified = groupRecordsByPlace(picked, records)
     .sort(function(a, b) { return new Date(b.timestamp || b.created_at || 0) - new Date(a.timestamp || a.created_at || 0); })
     .slice(0, 30);
 
@@ -3190,7 +3195,7 @@ function renderHomeRecommendList(records) {
     var points = pointsWithoutFacts(goodPointsList(comfortStoreGoodPoints(r)), facts);
     var srLabel = [storeName, storeAddr].concat(facts, points).filter(Boolean).join(', ') + '. 지도에서 위치 보기';
     return '<div role="listitem" style="border-bottom:1px solid var(--border)">'
-      + '<button type="button" class="home-shop-btn" data-place-key="' + escapeHtml(placeKeyOf(r)) + '" data-place-name="' + escapeHtml(storeName) + '" aria-label="' + escapeHtml(srLabel) + '">'
+      + '<button type="button" class="home-shop-btn" data-place-key="' + escapeHtml(placeKeyOf(r, records)) + '" data-place-name="' + escapeHtml(storeName) + '" aria-label="' + escapeHtml(srLabel) + '">'
       + '<div aria-hidden="true">'
       + '<div style="display:flex;align-items:center;gap:6px">'
       + '<span style="font-weight:700;font-size:14px">' + escapeHtml(storeName) + '</span>'
@@ -3210,10 +3215,33 @@ let homeMapInstance = null;
 let homeMapMarkerIndex = {};
 let homeMapInfoWindow = null;
 
-// 같은 장소를 목록과 지도에서 같은 열쇠로 찾기 위한 값입니다.
-// place_id가 있으면 그걸 쓰고, 없는 옛 기록은 이름+주소를 씁니다.
-function placeKeyOf(rec) {
-  return rec.place_id ? ('pid:' + rec.place_id) : ('na:' + (rec.name || '') + '|' + (rec.addr || ''));
+// ── 같은 상점 찾기 ───────────────────────────────────
+// 카카오 장소 번호(place_id)가 같거나, 이름과 주소가 모두 같으면 같은 상점으로 봅니다.
+// 이름만 같으면 다른 지점일 수 있어 묶지 않습니다. (띄어쓰기, '서울특별시/서울시/서울' 차이는 무시)
+function placeNameAddrKey(rec) {
+  var name = normalizePrintText(rec.name || rec.place || rec.place_name);
+  var addr = normalizePrintText(rec.addr || rec.address).replace(/^서울(특별시|시)/, '서울');
+  return name && addr ? name + '|' + addr : '';
+}
+var placeIdIndexCache = new WeakMap();
+// 이름과 주소로 카카오 장소 번호를 찾는 표입니다. (직접 적은 기록을 검색으로 고른 기록과 묶을 때 씁니다)
+function placeIdIndex(records) {
+  var index = placeIdIndexCache.get(records);
+  if (index) return index;
+  index = {};
+  records.forEach(function(r) {
+    var key = placeNameAddrKey(r);
+    if (r.place_id && key && !index[key]) index[key] = r.place_id;
+  });
+  placeIdIndexCache.set(records, index);
+  return index;
+}
+function placeKeyOf(rec, records) {
+  if (rec.place_id) return 'pid:' + rec.place_id;
+  var key = placeNameAddrKey(rec);
+  if (!key) return 'id:' + (rec.id || rec.timestamp || '');
+  var placeId = placeIdIndex(records)[key];
+  return placeId ? 'pid:' + placeId : 'na:' + key;
 }
 
 // 홈 목록에서 가게를 눌렀을 때, 홈 지도를 그 위치로 옮기고 이름 말풍선을 엽니다.
@@ -3268,7 +3296,7 @@ function renderHomeMap(records) {
   homeMapInstance = homeMap;
   const geocoder = new kakao.maps.services.Geocoder();
   // 같은 장소에 신청/추천과 모니터링 기록이 함께 있어도 마커 1개로 보이도록 그룹핑
-  groupRecordsByPlace(mapRecords).forEach(rec => {
+  groupRecordsByPlace(mapRecords, records).forEach(rec => {
     const color = getMarkerColor(rec);
     // 마커를 만들고, 목록에서 찾아올 수 있도록 장소 열쇠로 보관합니다.
     function addHomeMarker(coords) {
@@ -3286,7 +3314,7 @@ function renderHomeMap(records) {
         info.open(homeMap, marker);
         homeMapInfoWindow = info;
       });
-      homeMapMarkerIndex[placeKeyOf(rec)] = { marker: marker, info: info, coords: coords };
+      homeMapMarkerIndex[placeKeyOf(rec, records)] = { marker: marker, info: info, coords: coords };
     }
 
     if (typeof rec.lat === 'number' && typeof rec.lng === 'number' && !isNaN(rec.lat) && !isNaN(rec.lng)) {
@@ -3422,6 +3450,27 @@ function searchPlace() {
   });  // 전국 검색 (반경 제한 없음)
 }
 
+// 모니터링할 상점을 고르면 지난 방문을 짧게 보여 줍니다. (안내만 하고 입력은 막지 않습니다)
+function showPastVisits() {
+  var box = document.getElementById('m_past_visits');
+  var valueOf = function(id) { return document.getElementById(id).value.trim(); };
+  var target = { name: valueOf('m_place'), addr: valueOf('m_addr'), place_id: valueOf('m_place_id') };
+  var visits = [];
+  if ((monitorUnlocked || managerUnlocked) && (target.place_id || placeNameAddrKey(target))) {
+    var records = getRecords();
+    var key = placeKeyOf(target, records);
+    visits = records.filter(function(r) { return getRecordType(r) === 'monitor' && placeKeyOf(r, records) === key; })
+      .sort(function(a, b) { return compareVisits(b, a); });
+  }
+  box.innerHTML = visits.length
+    ? '<strong>' + escapeHtml(visits[0].name || target.name) + '의 지난 방문 ' + visits.length + '건</strong>'
+      + visits.slice(0, 3).map(function(r) {
+          return '<div>' + escapeHtml([formatPrintDate(r.date || r.timestamp || ''), visitPurposeFromExtras(r.extras || r.extra_notes)].filter(Boolean).join(' ')) + '</div>';
+        }).join('')
+      + (visits.length > 3 ? '<div>이전 방문 ' + (visits.length - 3) + '건이 더 있어요.</div>' : '')
+    : '';
+}
+
 function selectPlace(place) {
   var addr = place.road_address_name || place.address_name;
   var name = place.place_name;
@@ -3447,6 +3496,7 @@ function selectPlace(place) {
     document.getElementById('m_lat').value = lat;
     document.getElementById('m_lng').value = lng;
     document.getElementById('m_place_id').value = placeId;
+    showPastVisits();
   } else if (_placeSearchTarget === 'edit') {
     document.getElementById('ef_name').value = name;
     document.getElementById('ef_addr').value = addr;
@@ -5181,20 +5231,56 @@ function bindSettingsRecordFilters() {
   });
 }
 
+// 전체 기록 위에 '최근 방문이 아직 공개되지 않은 상점'을 알려 줍니다. 상점을 누르면 그 상점 기록만 보여 줍니다.
+function renderUnpublishedNotice(names) {
+  var box = document.getElementById('settings-unpublished-notice');
+  if (!box) return;
+  names = managerUnlocked ? uniqNonEmpty(names) : [];
+  box.style.display = names.length ? 'block' : 'none';
+  if (box.dataset.names === names.join('|')) return;
+  box.dataset.names = names.join('|');
+  box.innerHTML = names.length ? '<div>최근 방문 기록이 아직 공개되지 않은 상점이 ' + names.length + '곳 있어요. 지도에는 예전 방문 내용이 보여요.</div>' : '';
+  names.forEach(function(name) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sec-btn';
+    btn.style.cssText = 'margin:8px 6px 0 0;font-size:13px;padding:6px 10px;width:auto;display:inline-block';
+    btn.textContent = name;
+    btn.setAttribute('aria-label', name + ' 기록만 보기');
+    btn.addEventListener('click', function() {
+      ['rec-filter-type','rec-filter-visit','rec-filter-action'].forEach(function(id) { document.getElementById(id).value = ''; });
+      document.getElementById('rec-search').value = name;
+      renderSettingsRecords();
+    });
+    box.appendChild(btn);
+  });
+}
+
 function renderSettingsRecords() {
   var el = document.getElementById('settings-records-list');
   if (!el) return;
   var countEl = document.getElementById('settings-records-count');
   var filter = settingsRecordFilter();
   var allRecords = getRecords();
-  // place_id가 같은 기록끼리 묶어둡니다. (신청/추천 → 모니터링으로 이어진 같은 장소를 찾기 위함)
-  var byPlaceId = {};
+  // 같은 상점의 기록끼리 묶어둡니다. (신청/추천 → 모니터링으로 이어진 같은 장소를 찾기 위함)
+  var byPlace = {};
   allRecords.forEach(function(rr) {
-    if (rr.place_id) {
-      if (!byPlaceId[rr.place_id]) byPlaceId[rr.place_id] = [];
-      byPlaceId[rr.place_id].push(rr);
-    }
+    var key = placeKeyOf(rr, allRecords);
+    if (!byPlace[key]) byPlace[key] = [];
+    byPlace[key].push(rr);
   });
+  // 지도에 공개된 방문보다 최근 방문이 아직 공개되지 않은 상점을 찾습니다. (기록 id → 공개된 방문)
+  var unpublishedLatest = {};
+  var unpublishedNames = [];
+  Object.keys(byPlace).forEach(function(key) {
+    var visits = byPlace[key].filter(function(x) { return getRecordType(x) === 'monitor'; })
+      .sort(function(a, b) { return compareVisits(b, a); });
+    var published = visits.filter(isVerified)[0];
+    if (!published || isVerified(visits[0])) return;
+    unpublishedLatest[visits[0].id] = published;
+    unpublishedNames.push(visits[0].name || '');
+  });
+  renderUnpublishedNotice(unpublishedNames);
   var records = allRecords.map(function(r, idx) {
     var copy = Object.assign({}, r);
     copy.__recordIndex = idx;
@@ -5277,10 +5363,11 @@ function renderSettingsRecords() {
       div.appendChild(photoWrap);
     }
 
-    // ── 같은 장소(place_id)에 다른 기록이 더 있으면 관리자에게 알려주고, 바로 확인할 수 있게 안내 ──
-    if (managerUnlocked && r.place_id && byPlaceId[r.place_id] && byPlaceId[r.place_id].length > 1) {
+    // ── 같은 상점에 다른 기록이 더 있으면 관리자에게 알려주고, 바로 확인할 수 있게 안내 ──
+    var samePlace = byPlace[placeKeyOf(r, allRecords)] || [];
+    if (managerUnlocked && samePlace.length > 1) {
       var linkedTypeLabelMap = {apply:'보급 신청', recommend:'상점 추천', monitor:'모니터링'};
-      var linkedRecords = byPlaceId[r.place_id].filter(function(x) { return String(x.id) !== String(r.id); });
+      var linkedRecords = samePlace.filter(function(x) { return String(x.id) !== String(r.id); });
       if (linkedRecords.length > 0) {
         var linkNote = document.createElement('div');
         linkNote.style.cssText = 'margin-top:6px;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12px;color:#1d4ed8';
@@ -5329,6 +5416,7 @@ function renderSettingsRecords() {
             return '<option value="' + escapeHtml(opt) + '"' + (opt === pubCurrent ? ' selected' : '') + '>' + escapeHtml(pubLabelMap[opt] || opt) + '</option>';
           }).join('')
         + '</select>'
+        + (unpublishedLatest[r.id] ? '<div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--text)">최근 방문 기록이 아직 공개되지 않았어요. 지도에는 ' + escapeHtml(formatPrintDate(unpublishedLatest[r.id].date || unpublishedLatest[r.id].timestamp || '')) + ' 방문 내용이 보여요.</div>' : '')
         + '<div class="pub-status-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;min-height:16px;color:#1a5c4a"></div>';
       div.appendChild(pubWrap);
       var pubSelect = pubWrap.querySelector('select');
@@ -5742,23 +5830,26 @@ function getRecordTypeMeta(rec) {
 // ── 같은 장소(place_id) 기록을 지도에서 마커 1개로 합치기 ──────────────
 // 신청/추천 기록과, 같은 장소를 모니터링단이 방문해 남긴 기록이 둘 다 공개 상태가 되면
 // place_id가 같으므로 한 그룹으로 묶어 마커 중복을 막습니다.
-// place_id가 없는 옛 기록은 그룹핑 대상에서 제외하고 기존처럼 각자 표시합니다.
+// place_id가 없는 기록은 이름과 주소가 모두 같을 때만 묶습니다.
 function recordSortKey(r) {
   const raw = r.date || r.monitored_at || r.timestamp || r.created_at || '';
   const t = Date.parse(raw);
   return isNaN(t) ? 0 : t;
 }
 
-function groupRecordsByPlace(records) {
+// 두 기록 중 무엇이 최근인지 비교합니다. 방문 날짜가 먼저이고, 같은 날이면 나중에 입력한 기록이 최근입니다.
+function compareVisits(a, b) {
+  var entered = function(r) { return Date.parse(r.created_at || r.timestamp || '') || 0; };
+  return (recordSortKey(a) - recordSortKey(b)) || (entered(a) - entered(b));
+}
+
+// allRecords: 같은 상점인지 판단할 때 쓰는 전체 기록 (records는 그중 화면에 보여 줄 기록)
+function groupRecordsByPlace(records, allRecords) {
   const byPlace = {};
-  const withoutPlaceId = [];
   records.forEach(function(r) {
-    if (r.place_id) {
-      if (!byPlace[r.place_id]) byPlace[r.place_id] = [];
-      byPlace[r.place_id].push(r);
-    } else {
-      withoutPlaceId.push(r);
-    }
+    const key = placeKeyOf(r, allRecords);
+    if (!byPlace[key]) byPlace[key] = [];
+    byPlace[key].push(r);
   });
 
   const result = [];
@@ -5770,16 +5861,19 @@ function groupRecordsByPlace(records) {
     const monitorRecs = group.filter(function(r) { return r.type === 'monitor'; });
     const pool = monitorRecs.length ? monitorRecs : group;
     let rep = pool[0];
-    pool.forEach(function(r) { if (recordSortKey(r) > recordSortKey(rep)) rep = r; });
+    pool.forEach(function(r) { if (compareVisits(r, rep) > 0) rep = r; });
 
     const types = [];
     group.forEach(function(r) { if (types.indexOf(r.type) === -1) types.push(r.type); });
     // 원본 객체를 건드리지 않도록 복사본에 그룹 정보만 덧붙입니다.
     rep = Object.assign({}, rep, { _groupTypes: types, _groupCount: group.length });
+    // 이름을 직접 적어 위치 정보가 없는 기록이 대표가 되면, 같은 상점의 다른 기록에서 위치를 가져옵니다.
+    const located = group.find(function(r) { return r.place_id; });
+    if (!rep.place_id && located) Object.assign(rep, { place_id: located.place_id, lat: located.lat, lng: located.lng });
     result.push(rep);
   });
 
-  return result.concat(withoutPlaceId);
+  return result;
 }
 
 function mapRecordExtraHtml(rec) {
@@ -5861,7 +5955,7 @@ function renderMap() {
   });
   // 같은 장소(place_id)에 신청/추천과 모니터링 기록이 함께 공개 상태가 되어도
   // 마커가 중복으로 찍히지 않도록 그룹핑한 결과를 표시용으로 사용합니다.
-  const displayRecords = groupRecordsByPlace(mapRecords);
+  const displayRecords = groupRecordsByPlace(mapRecords, allRecords);
   const container = document.getElementById('kakao-map');
   const listEl = document.getElementById('map-list');
 
