@@ -133,7 +133,9 @@
   .rating-btn.sel-good { background: var(--good-bg); border-color: var(--good); color: var(--good); font-weight: 700; }
   .rating-btn.sel-fair { background: var(--fair-bg); border-color: var(--fair); color: var(--fair); font-weight: 700; }
   .rating-btn.sel-poor { background: var(--poor-bg); border-color: var(--poor); color: var(--poor); font-weight: 700; }
-  .rating-btn.sel-unknown, .rating-btn.sel-absent { background: #eef0f3; border-color: #4b5563; color: #374151; font-weight: 700; }
+  .rating-btn.fact-btn { flex-basis: 45%; }
+  .rating-btn.sel-usable { background: var(--good-bg); border-color: var(--good); color: var(--good); font-weight: 700; }
+  .rating-btn.sel-unknown, .rating-btn.sel-absent, .rating-btn.sel-hard { background: #eef0f3; border-color: #4b5563; color: #374151; font-weight: 700; }
   .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
   .pill { display: flex; align-items: center; gap: 5px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 20px; font-family: 'Noto Sans KR', sans-serif; font-size: 13px; color: var(--text-muted); background: var(--white); cursor: pointer; transition: all 0.15s; user-select: none; }
   .pill.active-yes { border-color: var(--poor); color: var(--poor); background: var(--poor-bg); }
@@ -733,9 +735,9 @@
     </div>
   </div>
   <div class="card" id="m_rating_card" style="display:none">
-    <div class="card-title">항목별 평가</div>
+    <div class="card-title">시설 확인</div>
     <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin:-4px 0 12px">눈으로 보고 답할 수 있는 만큼만 골라 주세요. 확인하지 못했으면 「확인 못함」을 골라 주세요.</p>
-    <div class="field">
+    <div class="field" id="m_ramp_field">
       <label class="field-label">출입구 및 경사로 접근성</label>
       <div id="r2-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 문턱이 없거나 경사로가 있어 휠체어·유모차가 혼자 들어갈 수 있어요 · 보통: 도움을 받으면 들어갈 수 있어요 · 미흡: 턱이 높아 들어가기 어려워요</div>
       <div class="rating-group" id="rg_r2" role="radiogroup" aria-label="출입구 및 경사로 접근성 평가" aria-describedby="r2-criteria">
@@ -746,7 +748,7 @@
       </div>
       <input type="hidden" id="m_r2" />
     </div>
-    <div class="field">
+    <div class="field" id="m_indoor_field">
       <label class="field-label">실내 이동 및 이용 편의</label>
       <div id="r4-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 테이블 사이가 넓어 이동이 자유롭고 안내판도 알아보기 쉬워요 · 보통: 일부 좁은 구간이 있어요 · 미흡: 통로가 좁아 이동이 어려워요</div>
       <div class="rating-group" id="rg_r4" role="radiogroup" aria-label="실내 이동 및 이용 편의 평가" aria-describedby="r4-criteria">
@@ -758,14 +760,13 @@
       <input type="hidden" id="m_r4" />
     </div>
     <div class="field" id="m_toilet_field">
-      <label class="field-label">화장실 접근성</label>
-      <div id="r3-criteria" style="font-size:11px;color:var(--text-muted);margin-bottom:6px">좋음: 휠체어로 진입해 혼자 이용할 수 있어요 · 보통: 공간이 좁거나 손잡이가 부족해 불편함이 있어요 · 미흡: 휠체어 진입이 어려워요</div>
-      <div class="rating-group" id="rg_r3" role="radiogroup" aria-label="화장실 접근성 평가" aria-describedby="r3-criteria">
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'good')"><span aria-hidden="true">👍</span> 좋음</button>
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'fair')"><span aria-hidden="true">😐</span> 보통</button>
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'poor')"><span aria-hidden="true">👎</span> 미흡</button>
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'absent')">가게 안에 없음</button>
-        <button class="rating-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'unknown')">확인 못함</button>
+      <label class="field-label">화장실</label>
+      <div id="r3-criteria" style="font-size:13px;color:var(--text-muted);margin-bottom:6px">본 그대로 골라 주세요. 담당자가 공개하면 주민 지도에도 보여요.</div>
+      <div class="rating-group" id="rg_r3" role="radiogroup" aria-label="화장실" aria-describedby="r3-criteria">
+        <button class="rating-btn fact-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'usable')">휠체어로 이용할 수 있어요</button>
+        <button class="rating-btn fact-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'hard')">있지만 이용하기 어려워요</button>
+        <button class="rating-btn fact-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'absent')">가게 안에 없어요</button>
+        <button class="rating-btn fact-btn" role="radio" aria-checked="false" onclick="setRating('m_r3','rg_r3',this,'unknown')">확인 못함</button>
       </div>
       <input type="hidden" id="m_r3" />
     </div>
@@ -833,8 +834,8 @@
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="문턱 없이 출입 가능" /><div class="item-info"><div class="item-name">문턱 없이 출입 가능</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="내부 이동·좌석 이용이 편함" /><div class="item-info"><div class="item-name">내부 이동·좌석 이용이 편함</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="주문이 편함" /><div class="item-info"><div class="item-name">주문이 편함</div></div></label>
+        <label class="check-item"><input type="checkbox" name="m_comfort_good" value="점자메뉴판·QR 메뉴가 있음" /><div class="item-info"><div class="item-name">점자메뉴판·QR 메뉴가 있음</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="메뉴 확인이 쉬움" /><div class="item-info"><div class="item-name">메뉴 확인이 쉬움</div></div></label>
-        <label class="check-item"><input type="checkbox" name="m_comfort_good" value="화장실 이용 가능" /><div class="item-info"><div class="item-name">화장실 이용 가능</div></div></label>
         <label class="check-item"><input type="checkbox" name="m_comfort_good" value="직원 설명 또는 안내가 좋음" /><div class="item-info"><div class="item-name">직원 설명 또는 안내가 좋음</div></div></label>
         <label class="check-item"><input type="checkbox" id="m_comfort_good_other" name="m_comfort_good" value="기타" onchange="var el=document.getElementById('m_comfort_good_other_text'); if(el){el.style.display=this.checked?'block':'none'; if(!this.checked) el.value='';}" /><div class="item-info"><div class="item-name">기타</div></div></label>
       </div>
@@ -1120,7 +1121,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.4';
+const APP_VERSION = '2026-12-25.5';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1656,12 +1657,12 @@ function keepFocusVisible(fallbackEl) {
 function setRating(fieldId, groupId, btn, level) {
   focusWithoutScroll(btn);
   document.getElementById(groupId).querySelectorAll('.rating-btn').forEach(b => {
-    b.classList.remove('sel-good','sel-fair','sel-poor','sel-unknown','sel-absent');
+    b.classList.remove('sel-good','sel-fair','sel-poor','sel-usable','sel-hard','sel-unknown','sel-absent');
     b.setAttribute('aria-checked', 'false');
   });
   btn.classList.add('sel-' + level);
   btn.setAttribute('aria-checked', 'true');
-  var ratingLabel = { good: '좋음', fair: '보통', poor: '미흡', unknown: '확인 못함', absent: '가게 안에 없음' }[level];
+  var ratingLabel = { good: '좋음', fair: '보통', poor: '미흡', usable: '휠체어로 이용 가능', hard: '있지만 이용 어려움', unknown: '확인 못함', absent: '가게 안에 없음' }[level];
   document.getElementById(fieldId).value = ratingLabel;
   announceForSR(ratingLabel + ' 선택됨');
 }
@@ -1681,18 +1682,20 @@ document.querySelectorAll('.rating-group').forEach(function(group) {
 });
 
 // 방문 목적에 맞는 평가 항목만 보여 줍니다. 숨긴 항목에 골라 둔 답은 지웁니다.
-// 기존 보급처: 평가 없음 / 이용하기 편한 상점: 출입구·실내·화장실 / 지원이 필요한 상점: 출입구·실내
+// 기존 보급처: 화장실 / 이용하기 편한 상점: 출입구·실내·화장실 / 지원이 필요한 상점: 출입구·실내
 function clearRating(num) {
   document.getElementById('m_r' + num).value = '';
   document.querySelectorAll('#rg_r' + num + ' .rating-btn').forEach(function(b) {
-    b.classList.remove('sel-good','sel-fair','sel-poor','sel-unknown','sel-absent');
+    b.classList.remove('sel-good','sel-fair','sel-poor','sel-usable','sel-hard','sel-unknown','sel-absent');
     b.setAttribute('aria-checked', 'false');
   });
 }
 function updateRatingFields(visitType) {
   var showRatings = visitType === '이용하기 편한 상점 확인' || visitType === '지원이 필요한 상점 확인';
-  var showToilet = visitType === '이용하기 편한 상점 확인';
-  document.getElementById('m_rating_card').style.display = showRatings ? 'block' : 'none';
+  var showToilet = visitType === '이용하기 편한 상점 확인' || visitType === '기존 보급처 확인';
+  document.getElementById('m_rating_card').style.display = showRatings || showToilet ? 'block' : 'none';
+  document.getElementById('m_ramp_field').style.display = showRatings ? 'block' : 'none';
+  document.getElementById('m_indoor_field').style.display = showRatings ? 'block' : 'none';
   document.getElementById('m_toilet_field').style.display = showToilet ? 'block' : 'none';
   if (!showRatings) { clearRating(2); clearRating(4); }
   if (!showToilet) clearRating(3);
@@ -3025,9 +3028,53 @@ function comfortStoreGoodPoints(r) {
   var extras = r.extras || r.extra_notes || '';
   // 기존 보급처는 설치된 물품을 보여주는 게 주민에게 더 유용해요.
   if (visitPurposeFromExtras(extras) === '기존 보급처 확인') {
-    return segmentValue(existingSupplySegments(extras), '설치된 물품');
+    return installedSupplies(extras);
   }
   return segmentValue(comfortStoreSegments(extras), '좋은 점');
+}
+
+// 지금 있는 보급물만 돌려줍니다. (없어졌다고 적힌 보급물은 소개하지 않습니다)
+function installedSupplies(extras) {
+  var segments = existingSupplySegments(extras);
+  var status = segmentValue(segments, '보급물 상태');
+  return status === '없어짐' || status === '폐기·철거됨' ? '' : segmentValue(segments, '설치된 물품');
+}
+
+// 주민에게 보여줄 출입구·화장실·메뉴 정보입니다. 공개된 기록만 쓰고, 확인하지 못한 항목은 뺍니다.
+// 같은 장소를 여러 번 방문했으면 항목마다 가장 최근에 확인한 내용을 씁니다.
+var ENTRANCE_FACTS = { '좋음': '휠체어로 혼자 들어갈 수 있어요', '보통': '도움을 받으면 들어갈 수 있어요', '미흡': '턱이 높아 들어가기 어려워요' };
+var TOILET_FACTS = { '휠체어로 이용 가능': '휠체어로 이용할 수 있어요', '있지만 이용 어려움': '있지만 이용하기 어려워요', '가게 안에 없음': '가게 안에 없어요' };
+function placeFacts(rec, allRecords) {
+  var visits = (allRecords || []).filter(function(r) {
+    if (getRecordType(r) !== 'monitor' || !isVerified(r)) return false;
+    return rec.place_id ? r.place_id === rec.place_id : String(r.id) === String(rec.id);
+  }).sort(function(a, b) { return recordSortKey(b) - recordSortKey(a); });
+  var entrance = '', toilet = '', menu = '';
+  visits.forEach(function(r) {
+    var points = goodPointsList(comfortStoreGoodPoints(r));
+    if (!entrance) entrance = ENTRANCE_FACTS[r.r2] || (points.indexOf('경사로') >= 0 ? '경사로가 있어요' : '');
+    if (!toilet) toilet = TOILET_FACTS[r.r3] || '';
+    if (!menu) {
+      var both = points.indexOf('점자메뉴판·QR 메뉴') >= 0 || points.indexOf('점자메뉴판·QR 메뉴가 있음') >= 0;
+      var braille = both || points.indexOf('점자메뉴판') >= 0;
+      var qr = both || points.indexOf('QR 텍스트 메뉴') >= 0;
+      menu = braille && qr ? '점자메뉴판·QR 메뉴가 있어요' : braille ? '점자메뉴판이 있어요' : qr ? 'QR 메뉴가 있어요' : '';
+    }
+  });
+  return [entrance && '출입구: ' + entrance, toilet && '화장실: ' + toilet, menu && '메뉴: ' + menu].filter(Boolean);
+}
+// 위 정보에 이미 나온 내용은 '좋은 점'에서 되풀이하지 않습니다.
+function pointsWithoutFacts(points, facts) {
+  var shown = function(label) { return facts.some(function(f) { return f.indexOf(label + ':') === 0; }); };
+  return points.filter(function(p) {
+    if (p === '경사로') return !shown('출입구');
+    if (p === '화장실 이용 가능') return !shown('화장실');
+    if (['점자메뉴판', 'QR 텍스트 메뉴', '점자메뉴판·QR 메뉴', '점자메뉴판·QR 메뉴가 있음'].indexOf(p) >= 0) return !shown('메뉴');
+    return true;
+  });
+}
+function placeFactsHtml(facts) {
+  return facts.map(function(f) { return '<div style="font-size:13px;color:var(--text);margin-top:4px;line-height:1.5">' + escapeHtml(f) + '</div>'; }).join('');
 }
 
 // 주민(비인증)에게 보여줄 '편의 정보' 문구입니다.
@@ -3068,8 +3115,9 @@ function renderHomeRecommendList(records) {
   el.innerHTML = verified.map(function(r) {
     var storeName = r.name || '';
     var storeAddr = r.addr || '';
-    var points = goodPointsList(comfortStoreGoodPoints(r));
-    var srLabel = [storeName, storeAddr].concat(points).filter(Boolean).join(', ') + '. 지도에서 위치 보기';
+    var facts = placeFacts(r, records);
+    var points = pointsWithoutFacts(goodPointsList(comfortStoreGoodPoints(r)), facts);
+    var srLabel = [storeName, storeAddr].concat(facts, points).filter(Boolean).join(', ') + '. 지도에서 위치 보기';
     return '<div role="listitem" style="border-bottom:1px solid var(--border)">'
       + '<button type="button" class="home-shop-btn" data-place-key="' + escapeHtml(placeKeyOf(r)) + '" data-place-name="' + escapeHtml(storeName) + '" aria-label="' + escapeHtml(srLabel) + '">'
       + '<div aria-hidden="true">'
@@ -3078,6 +3126,7 @@ function renderHomeRecommendList(records) {
       + '<span style="color:var(--teal);font-size:13px;flex-shrink:0">→</span>'
       + '</div>'
       + '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">' + escapeHtml(storeAddr) + '</div>'
+      + placeFactsHtml(facts)
       + (points.length ? '<div style="font-size:12px;color:#1a5c4a;margin-top:6px;background:var(--teal-light);display:inline-block;padding:2px 8px;border-radius:10px">' + escapeHtml(points.join(' · ')) + '</div>' : '')
       + '</div>'
       + '</button>'
@@ -3914,7 +3963,7 @@ function renderEditForm(r) {
       return `<option value="" ${cur ? '' : 'selected'}>${blankLabel}</option>`
         + all.map(v => `<option value="${escapeHtml(v)}" ${cur === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
     };
-    const ratingOptions = (id, val) => optionsWithBlank(id === 'r3' ? ['좋음','보통','미흡','가게 안에 없음','확인 못함'] : ['좋음','보통','미흡','확인 못함'], val, '미확인');
+    const ratingOptions = (id, val) => optionsWithBlank(id === 'r3' ? ['휠체어로 이용 가능','있지만 이용 어려움','가게 안에 없음','확인 못함'] : ['좋음','보통','미흡','확인 못함'], val, '미확인');
     const editAction = normalizeActionValue(r.action_raw !== undefined ? r.action_raw : r.action);
     const editIsPersonal = (r.team_name || '') === '개인 수시 확인';
     const editTeamNames = (function() {
@@ -5297,7 +5346,7 @@ async function syncRecordsFromSupabase(force) {
     console.log('[조회] 공개 데이터 조회');
     ({ data, error } = await _supabase
       .from('public_map_records')
-      .select('id, created_at, type, name, addr, lat, lng, place_id, items, action_required, action')
+      .select('*')
       .order('created_at', { ascending: false }));
     if (error) {
       console.error('[조회] RPC error:', error.code, error.message, error.details, error.hint);
@@ -5763,18 +5812,20 @@ function renderMap() {
       : '';
     const extraHtml = mapRecordExtraHtml(rec);
     // 주민에게 보여줄 편의 정보 (홈 화면 '편한 가게' 목록과 같은 기준)
-    const publicPoints = isPublicView ? goodPointsList(publicGoodPoints(rec)) : [];
+    const publicFacts = isPublicView ? placeFacts(rec, allRecords) : [];
+    const publicPoints = isPublicView ? pointsWithoutFacts(goodPointsList(publicGoodPoints(rec)), publicFacts) : [];
 
     if (isPublicView) {
       // 항목 하나를 스크린리더가 한 번에 읽도록, 바깥 요소에 전체 문장을 aria-label로 붙이고
       // 안쪽 화면 표시용 내용은 aria-hidden으로 감춥니다. (홈 목록과 동일한 방식)
-      item.setAttribute('aria-label', [rec.name, rec.addr].concat(publicPoints).filter(Boolean).join(', ') + '. 지도에서 위치 보기');
+      item.setAttribute('aria-label', [rec.name, rec.addr].concat(publicFacts, publicPoints).filter(Boolean).join(', ') + '. 지도에서 위치 보기');
       item.innerHTML = '<div aria-hidden="true">'
         + '<div class="rec-top" style="justify-content:flex-start;gap:6px">'
         + '<span style="width:10px;height:10px;border-radius:50%;background:'+markerColor+';display:inline-block;flex-shrink:0"></span>'
         + '<span class="rec-name">'+escapeHtml(rec.name || '')+'</span>'
         + '</div>'
         + '<div class="rec-addr">'+escapeHtml(rec.addr || '')+'</div>'
+        + placeFactsHtml(publicFacts)
         + (publicPoints.length ? '<div style="font-size:12px;color:#1a5c4a;margin-top:6px;background:var(--teal-light);display:inline-block;padding:2px 8px;border-radius:10px">'+escapeHtml(publicPoints.join(' · '))+'</div>' : '')
         + '</div>';
     } else {
