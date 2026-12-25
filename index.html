@@ -66,7 +66,7 @@
   .place-item:hover { background:var(--bg); }
   .place-item .place-name { font-size:15px; font-weight:600; margin-bottom:3px; }
   .place-item .place-addr { font-size:13px; color:var(--text-muted); }
-  .place-item .place-category { font-size:11px; color:var(--teal); margin-bottom:3px; }
+  .place-item .place-category { font-size:11px; color:#1a5c4a; margin-bottom:3px; }
   .place-empty { text-align:center; padding:40px 0; color:var(--text-muted); font-size:14px; }
 
   /* 서브탭 (모니터링 내 체크리스트/일지) */
@@ -150,8 +150,11 @@
   .photo-drop { border: 1.5px dashed var(--teal-mid); border-radius: var(--radius-sm); padding: 20px; text-align: center; cursor: pointer; background: var(--teal-light); transition: all 0.15s; }
   .photo-drop:hover { border-color: var(--teal); }
   .photo-drop .drop-icon { font-size: 28px; margin-bottom: 6px; }
-  .photo-drop p { font-size: 13px; color: var(--teal); font-weight: 500; }
-  .photo-drop small { font-size: 11px; color: var(--text-muted); }
+  .photo-drop p { font-size: 13px; color: #1a5c4a; font-weight: 500; }
+  .photo-drop small { font-size: 11px; color: #4b5563; }
+  .field-error { margin-top: 6px; font-size: 13px; line-height: 1.5; font-weight: 700; color: #b3261e; }
+  [aria-invalid="true"] { border-color: #b3261e !important; }
+  .map-item-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: 6px; }
   .photo-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .photo-thumb { width: 72px; height: 72px; border-radius: var(--radius-sm); object-fit: cover; border: 1px solid var(--border); }
   .submit-btn { width: 100%; padding: 14px; background: var(--teal); color: var(--white); font-family: 'Noto Sans KR', sans-serif; font-size: 15px; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; margin-top: 6px; transition: all 0.15s; }
@@ -506,24 +509,24 @@
   </div>
 
   <div class="card">
-    <div class="card-title">참여하기</div>
+    <div role="heading" aria-level="2" class="card-title">참여하기</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button onclick="switchApplyTab('recommend')" style="padding:14px 10px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:var(--teal);line-height:1.6" aria-label="상점 추천하기">
+      <button onclick="switchApplyTab('recommend')" style="padding:14px 10px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#1a5c4a;line-height:1.6">
         <span aria-hidden="true">🌟</span> 상점 추천하기<br><span style="font-size:11px;font-weight:400;color:#1a5c4a">편한 가게를 소개해요</span>
       </button>
-      <button onclick="switchApplyTab('apply')" style="padding:14px 10px;background:#fff8e1;border:1.5px solid #fdd835;border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#b8860b;line-height:1.6" aria-label="보급 신청하기">
+      <button onclick="switchApplyTab('apply')" style="padding:14px 10px;background:#fff8e1;border:1.5px solid #fdd835;border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#7a4f00;line-height:1.6">
         <span aria-hidden="true">📬</span> 보급 신청하기<br><span style="font-size:11px;font-weight:400">설치가 필요한 곳을 알려요</span>
       </button>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">모니터링단(이웃지기)</div>
+    <div role="heading" aria-level="2" class="card-title">모니터링단(이웃지기)</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button onclick="requirePinDirect('check')" style="padding:14px 10px;background:#e3f2fd;border:1.5px solid #90caf9;border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#1565c0;line-height:1.6" aria-label="체크리스트 작성하기">
+      <button onclick="requirePinDirect('check')" style="padding:14px 10px;background:#e3f2fd;border:1.5px solid #90caf9;border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#1565c0;line-height:1.6">
         <span aria-hidden="true">🔍</span> 체크리스트<br><span style="font-size:11px;font-weight:400">모니터링 기록하기</span>
       </button>
-      <button onclick="requirePinDirect('journal')" style="padding:14px 10px;background:#f3e8ff;border:1.5px solid #ce93d8;border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#6a1b9a;line-height:1.6" aria-label="활동 일지 쓰기">
+      <button onclick="requirePinDirect('journal')" style="padding:14px 10px;background:#f3e8ff;border:1.5px solid #ce93d8;border-radius:var(--radius-sm);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:700;color:#6a1b9a;line-height:1.6">
         <span aria-hidden="true">📝</span> 활동 일지<br><span style="font-size:11px;font-weight:400">오늘 활동 기록하기</span>
       </button>
     </div>
@@ -540,7 +543,7 @@
 
 <!-- 신청·추천 -->
 <div id="apply" class="section" role="tabpanel" aria-label="신청 및 추천">
-  <div class="subtab-bar" role="tablist">
+  <div class="subtab-bar" role="tablist" aria-label="신청과 추천 고르기">
     <button id="apply-subtab-apply" class="subtab on-check" role="tab" aria-selected="true" onclick="switchApplyTab('apply')"><span aria-hidden="true">📬</span> 보급 신청</button>
     <button id="apply-subtab-rec" class="subtab" role="tab" aria-selected="false" onclick="switchApplyTab('recommend')"><span aria-hidden="true">🌟</span> 상점 추천</button>
   </div>
@@ -551,7 +554,7 @@
     <span style="display:inline-block;margin-top:6px;font-size:12px;background:rgba(26,140,110,0.12);padding:4px 10px;border-radius:12px;color:#1a5c4a">경사로는 현장 확인 후 지원 가능 여부를 안내드립니다.</span>
   </div>
   <div class="card">
-    <div class="card-title">상점 정보</div>
+    <div role="heading" aria-level="2" class="card-title">상점 정보</div>
     <div class="field">
       <label class="field-label" for="a_name">상호명<span class="req">*</span></label>
       <input type="text" id="a_name" placeholder="예) 종로분식" aria-label="상호명" />
@@ -560,7 +563,7 @@
       <label class="field-label" for="a_addr">주소<span class="opt">(선택)</span></label>
       <div style="display:flex;gap:8px">
         <input type="text" id="a_addr" placeholder="상호명 검색으로 자동 입력돼요" aria-label="주소" style="flex:1" />
-        <button type="button" onclick="openPlaceSearch('apply')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
+        <button type="button" onclick="openPlaceSearch('apply')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:#1a5c4a;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
       </div>
       <input type="hidden" id="a_lat" />
       <input type="hidden" id="a_lng" />
@@ -568,7 +571,7 @@
     </div>
   </div>
   <div class="card">
-    <div class="card-title">신청 항목</div>
+    <div role="heading" aria-level="2" class="card-title">신청 항목</div>
     <div class="check-list">
       <label class="check-item">
         <input type="checkbox" id="a_braille"  aria-label="점자메뉴판·QR 메뉴 신청"/>
@@ -600,12 +603,12 @@
       </label>
     </div>
     <div id="other-input-wrap" style="display:none;margin-top:10px">
-      <div class="card-title" style="margin-bottom:8px">기타 내용</div>
+      <div role="heading" aria-level="2" class="card-title" style="margin-bottom:8px">기타 내용</div>
       <textarea id="a_other_detail" placeholder="기타를 선택했다면 필요한 내용을 적어주세요." style="min-height:72px" aria-label="기타 내용"></textarea>
     </div>
   </div>
   <div class="card">
-    <div class="card-title">신청자 정보</div>
+    <div role="heading" aria-level="2" class="card-title">신청자 정보</div>
     <div class="field">
       <label class="field-label" for="a_applyname">이름 또는 닉네임<span class="req">*</span></label>
       <input type="text" id="a_applyname" placeholder="예) 홍길동 또는 종로주민" aria-label="이름 또는 닉네임" />
@@ -629,8 +632,8 @@
       · 보유기간: 신청 처리 완료 후 1년 보관 후 파기
     </div>
     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:500;color:#1a5c4a">
-      <input type="checkbox" id="a_privacy" style="width:18px;height:18px;accent-color:var(--teal);flex-shrink:0" aria-label="개인정보 동의" />
-      개인정보 수집 및 이용에 동의합니다.
+      <input type="checkbox" id="a_privacy" style="width:18px;height:18px;accent-color:var(--teal);flex-shrink:0" aria-label="개인정보 수집 및 이용에 동의합니다. 필수" />
+      <span aria-hidden="true">개인정보 수집 및 이용에 동의합니다.</span>
     </label>
   </div>
   <button class="submit-btn" id="apply-btn" onclick="submitApply()">신청 제출하기</button>
@@ -640,7 +643,7 @@
   <div id="apply-form-recommend" style="display:none">
     <div class="notice"><strong>우리 동네 편한 가게를 소개해요!</strong><br>배리어프리 가게를 발견했다면 알려주세요. 지도에 함께 기록할게요.</div>
     <div class="card">
-      <div class="card-title">상점 정보</div>
+      <div role="heading" aria-level="2" class="card-title">상점 정보</div>
       <div class="field">
         <label class="field-label" for="r_name">상호명<span class="req">*</span></label>
         <input type="text" id="r_name" placeholder="예) 종로분식" aria-label="추천 상호명">
@@ -649,7 +652,7 @@
         <label class="field-label" for="r_addr">주소<span class="opt">(선택)</span></label>
         <div style="display:flex;gap:8px">
           <input type="text" id="r_addr" placeholder="상호명 검색으로 자동 입력돼요" aria-label="추천 상점 주소" style="flex:1" />
-          <button type="button" onclick="openPlaceSearch('recommend')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
+          <button type="button" onclick="openPlaceSearch('recommend')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:#1a5c4a;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
         <input type="hidden" id="r_lat" />
         <input type="hidden" id="r_lng" />
@@ -657,7 +660,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-title">어떤 점이 좋았나요?</div>
+      <div role="heading" aria-level="2" class="card-title">어떤 점이 좋았나요?</div>
       <div class="check-list">
         <label class="check-item"><input type="checkbox" id="r_braille" aria-label="점자메뉴판 또는 QR 메뉴가 있어요"/><div class="item-info"><div class="item-name"><span aria-hidden="true">📖</span> 점자메뉴판 또는 QR 메뉴가 있어요</div><div class="item-desc">메뉴를 텍스트나 점자로 확인할 수 있어요</div></div></label>
         <label class="check-item"><input type="checkbox" id="r_ramp" aria-label="문턱 없이 출입하기 쉬워요"/><div class="item-info"><div class="item-name"><span aria-hidden="true">♿</span> 문턱 없이 출입하기 쉬워요</div><div class="item-desc">휠체어·유모차도 편하게 들어올 수 있어요</div></div></label>
@@ -671,7 +674,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-title">추천인 정보</div>
+      <div role="heading" aria-level="2" class="card-title">추천인 정보</div>
       <div class="field">
         <label class="field-label" for="r_author">이름 또는 닉네임<span class="req">*</span></label>
         <input type="text" id="r_author" placeholder="예) 홍길동 또는 종로주민" aria-label="추천인 이름">
@@ -689,7 +692,7 @@
     <div id="recommend-toast" class="toast"></div>
 
     <div class="card" style="margin-top:14px">
-      <div class="card-title"><span aria-hidden="true">📱</span> 이 기기로 낸 추천</div>
+      <div role="heading" aria-level="2" class="card-title"><span aria-hidden="true">📱</span> 이 기기로 낸 추천</div>
       <p style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px">이 폰(브라우저)에서 제출한 추천만 보여요. 다른 기기·다른 브라우저에서는 보이지 않아요.</p>
       <div id="my-recommend-list"></div>
     </div>
@@ -699,14 +702,14 @@
 
 <!-- 모니터링 기록 -->
 <div id="monitor" class="section" role="tabpanel" aria-label="모니터링">
-  <div class="subtab-bar" role="tablist">
+  <div class="subtab-bar" role="tablist" aria-label="체크리스트와 활동 일지 고르기">
     <button id="subtab-check" class="subtab on-check" role="tab" aria-selected="true" onclick="showSubtab('check')"><span aria-hidden="true">🔍</span> 체크리스트</button>
     <button id="subtab-journal" class="subtab" role="tab" aria-selected="false" onclick="showSubtab('journal')"><span aria-hidden="true">📝</span> 활동 일지</button>
   </div>
   <div id="sub-check">
   <div class="notice">모니터링단 전용 화면입니다.<br>현장에서 점검한 내용을 기록해 주세요.</div>
   <div class="card">
-    <div class="card-title">장소 정보</div>
+    <div role="heading" aria-level="2" class="card-title">장소 정보</div>
     <div class="field">
       <label class="field-label" for="m_place">장소명<span class="req">*</span></label>
       <input type="text" id="m_place" placeholder="예) 삼청로 카페거리" aria-label="장소명" onchange="showPastVisits()" />
@@ -715,7 +718,7 @@
       <label class="field-label" for="m_addr">주소<span class="req">*</span></label>
       <div style="display:flex;gap:8px">
         <input type="text" id="m_addr" placeholder="상호명 검색으로 자동 입력돼요" aria-label="모니터링 주소" onchange="showPastVisits()" style="flex:1" />
-        <button type="button" onclick="openPlaceSearch('monitor')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
+        <button type="button" onclick="openPlaceSearch('monitor')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:#1a5c4a;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
       </div>
       <input type="hidden" id="m_lat" />
       <input type="hidden" id="m_lng" />
@@ -737,7 +740,7 @@
     <div class="field" id="m_team_field">
       <label class="field-label" for="m_team">활동 팀<span class="req">*</span></label>
       <select id="m_team" onchange="updateMonitorTeamMembers()" aria-label="모니터링 활동 팀 선택">
-        <option value="">-- 팀을 선택하세요 --</option>
+        <option value="">팀을 선택하세요</option>
       </select>
       <p id="m_team_members" style="font-size:12px;color:var(--text-muted);margin-top:5px"></p>
     </div>
@@ -747,7 +750,7 @@
     </div>
   </div>
   <div class="card">
-    <div class="card-title">방문 목적</div>
+    <div role="heading" aria-level="2" class="card-title">방문 목적</div>
     <div class="field">
       <label class="field-label" for="m_visit_type">방문 목적<span class="req">*</span></label>
       <select id="m_visit_type" onchange="setMonitorVisitType(this.value)">
@@ -761,7 +764,7 @@
     </div>
   </div>
   <div class="card" id="m_rating_card" style="display:none">
-    <div class="card-title">시설 확인</div>
+    <div role="heading" aria-level="2" class="card-title">시설 확인</div>
     <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin:-4px 0 12px">눈으로 보고 답할 수 있는 만큼만 골라 주세요. 확인하지 못했으면 「확인 못함」을 골라 주세요.</p>
     <div class="field" id="m_ramp_field">
       <label class="field-label">출입구 및 경사로 접근성</label>
@@ -798,7 +801,7 @@
     </div>
   </div>
   <div class="card" id="m_new_supply_card" style="display:none">
-    <div class="card-title">새로 보급한 상점</div>
+    <div role="heading" aria-level="2" class="card-title">새로 보급한 상점</div>
     <div class="field">
       <label class="field-label" id="m_new_items_label">무엇을 설치했나요?</label>
       <div class="check-list supply-check-list" role="group" aria-labelledby="m_new_items_label">
@@ -815,7 +818,7 @@
     </div>
   </div>
   <div class="card" id="m_existing_supply_card" style="display:none">
-    <div class="card-title">기존 보급처 확인</div>
+    <div role="heading" aria-level="2" class="card-title">기존 보급처 확인</div>
     <div class="field">
       <label class="field-label">설치된 물품</label>
       <div class="check-list supply-check-list">
@@ -871,7 +874,7 @@
     </div>
   </div>
   <div class="card" id="m_comfort_store_card" style="display:none">
-    <div class="card-title">이용하기 편한 상점 확인</div>
+    <div role="heading" aria-level="2" class="card-title">이용하기 편한 상점 확인</div>
     <div class="field">
       <label class="field-label">이 상점의 좋은 점은 무엇인가요?</label>
       <div class="check-list supply-check-list">
@@ -908,7 +911,7 @@
     </div>
   </div>
   <div class="card" id="m_support_needed_card" style="display:none">
-    <div class="card-title">지원이 필요한 상점 확인</div>
+    <div role="heading" aria-level="2" class="card-title">지원이 필요한 상점 확인</div>
     <div class="field">
       <label class="field-label">필요해 보이는 지원은 무엇인가요?</label>
       <div class="check-list supply-check-list">
@@ -932,7 +935,7 @@
     </div>
   </div>
   <div class="card">
-    <div class="card-title">현장 사진</div>
+    <div role="heading" aria-level="2" class="card-title">현장 사진</div>
     <div class="photo-drop" role="button" tabindex="0" aria-label="현장 사진 추가하기. 최대 6장" onclick="document.getElementById('m_photos').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('m_photos').click();}">
       <div class="drop-icon" aria-hidden="true">📷</div>
       <p>탭해서 사진 추가하기</p>
@@ -942,7 +945,7 @@
     <div class="photo-grid" id="photo-grid"></div>
   </div>
   <div class="card">
-    <div class="card-title">최종 판단</div>
+    <div role="heading" aria-level="2" class="card-title">최종 판단</div>
     <div class="field">
       <label class="field-label">최종 판단</label>
       <div class="pill-group" role="group" aria-label="최종 판단 선택">
@@ -954,10 +957,10 @@
     </div>
   </div>
   <div class="card">
-    <div class="card-title">종합 의견</div>
+    <div role="heading" aria-level="2" class="card-title">종합 의견</div>
     <div class="field">
       <label class="field-label" for="m_comment">종합 의견<span class="req">*</span></label>
-      <textarea id="m_comment" placeholder="좋았던 점, 이용이 어려운 부분, 필요한 지원, 재방문이 필요한 이유를 간단히 적어주세요.(신청원하는 경우) 경사로는 입구 높이와 폭, 입구 앞 공간여유, 문여는 방식 / 점자메뉴판은 메뉴변경주기를 기록해주세요" style="min-height:110px" aria-label="종합 의견"></textarea>
+      <textarea id="m_comment" placeholder="좋았던 점, 이용이 어려운 부분, 필요한 지원, 재방문이 필요한 이유를 간단히 적어주세요. 신청을 원하면 경사로는 입구 높이와 폭, 입구 앞 공간 여유, 문 여는 방식을, 점자메뉴판은 메뉴가 바뀌는 주기를 적어주세요." style="min-height:110px" aria-label="종합 의견"></textarea>
     </div>
   </div>
   <button class="submit-btn" id="monitor-btn" onclick="submitMonitor()">기록 제출하기</button>
@@ -967,7 +970,7 @@
   <div id="sub-journal" style="display:none">
     <div class="notice">그날 방문한 상점과 체크리스트가 자동으로 불러와져요. 활동 내용을 작성하고 제출하세요. 일지를 제출한 뒤에 체크리스트를 추가해도, 같은 활동일·같은 팀이면 일지에 자동으로 함께 표시돼요.</div>
     <div class="card">
-      <div class="card-title">활동 기본 정보</div>
+      <div role="heading" aria-level="2" class="card-title">활동 기본 정보</div>
       <div class="field">
         <label class="field-label" for="j_date">활동 날짜<span class="req">*</span></label>
         <input type="date" id="j_date" aria-label="활동 날짜" onchange="loadJournalStores()" />
@@ -983,13 +986,13 @@
       <div class="field">
         <label class="field-label" for="j_team">활동 팀<span class="req">*</span></label>
         <select id="j_team" aria-label="활동 팀 선택" onchange="loadJournalStores()">
-          <option value="">-- 팀을 선택하세요 --</option>
+          <option value="">팀을 선택하세요</option>
         </select>
         <p id="j_team_members" style="font-size:12px;color:var(--text-muted);margin-top:5px"></p>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">방문 상점 (자동 불러오기)</div>
+      <div role="heading" aria-level="2" class="card-title">방문 상점 (자동 불러오기)</div>
       <div id="j_stores_wrap"><p style="font-size:13px;color:var(--text-muted)">날짜와 팀을 선택하면 자동으로 표시됩니다.</p></div>
       <div class="field" style="margin-top:12px">
         <label class="field-label" for="j_extra">직접 추가<span class="opt">(선택)</span></label>
@@ -997,15 +1000,15 @@
       </div>
     </div>
     <div class="card">
-      <div class="card-title">활동 내용</div>
+      <div role="heading" aria-level="2" class="card-title">활동 내용</div>
       <label class="field-label" for="j_memo">활동 내용<span class="req">*</span></label>
       <textarea id="j_memo" placeholder="방문한 상점, 진행한 활동, 특이사항, 다음에 확인할 내용을 적어주세요." style="min-height:120px" aria-label="활동 내용"></textarea>
     </div>
     <button class="submit-btn" id="journal-btn" onclick="submitJournal()">일지 제출하기</button>
     <div id="journal-toast" class="toast"></div>
     <div class="card" style="margin-top:20px">
-      <div class="card-title">제출된 일지 목록</div>
-      <div id="journal-list" role="list" aria-label="제출된 일지 목록"><div class="empty-state"><div class="empty-icon" aria-hidden="true">📝</div>아직 작성된 일지가 없어요</div></div>
+      <div role="heading" aria-level="2" class="card-title">제출된 일지 목록</div>
+      <div id="journal-list" role="list" aria-label="제출된 일지 목록"><div class="empty-state" role="listitem"><div class="empty-icon" aria-hidden="true">📝</div>아직 작성된 일지가 없어요</div></div>
     </div>
   </div><!-- /sub-journal -->
 
@@ -1039,7 +1042,7 @@
   <div class="notice" id="map-notice">신청이 접수된 상점 위치를 지도에서 확인할 수 있어요.<br>주소가 입력된 신청 기록만 표시됩니다.</div>
   <div class="map-sticky" style="background:var(--bg);padding-bottom:8px">
     <div style="position:relative">
-      <div id="kakao-map" role="application" aria-label="배리어프리 상점 지도" style="width:100%;height:240px;border-radius:12px;border:1px solid var(--border);"></div>
+      <div id="kakao-map" role="group" aria-label="지도 그림. 같은 가게를 아래 지도 목록에서 들을 수 있어요" style="width:100%;height:240px;border-radius:12px;border:1px solid var(--border);"></div>
       <button onclick="moveToMyLocation()" style="position:absolute;bottom:12px;right:12px;background:white;border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:'Noto Sans KR',sans-serif;font-size:13px;font-weight:500;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.12);display:flex;align-items:center;gap:6px;z-index:10">
         <span aria-hidden="true">📍</span> 내 위치
       </button>
@@ -1063,9 +1066,9 @@
     </div>
   </div>
   <div class="card map-list-card">
-    <div class="card-title" id="map-list-title">지도 목록</div>
+    <div role="heading" aria-level="2" class="card-title" id="map-list-title">지도 목록</div>
     <div class="field" style="margin-bottom:10px">
-      <input type="search" id="map-search-input" placeholder="장소명으로 검색" aria-label="지도 목록에서 장소명 검색" oninput="renderMap()" style="width:100%" />
+      <input type="search" id="map-search-input" placeholder="장소명으로 검색" aria-label="지도 목록에서 장소명 검색" oninput="renderMap();announceMapCount()" style="width:100%" />
     </div>
     <div id="map-list" role="list" aria-labelledby="map-list-title"></div>
   </div>
@@ -1083,7 +1086,7 @@
       <button onclick="searchPlace()">검색</button>
     </div>
     <div class="place-list" id="place-list" role="list" aria-label="검색 결과">
-      <div class="place-empty">상호명을 입력하고 검색하세요</div>
+      <div class="place-empty" role="listitem">상호명을 입력하고 검색하세요</div>
     </div>
   </div>
 </div>
@@ -1091,13 +1094,13 @@
 <!-- 설정 -->
 <div id="settings" class="section" role="tabpanel" aria-label="설정">
   <div class="card">
-    <div class="card-title">담당자 인증</div>
+    <div role="heading" aria-level="2" class="card-title">담당자 인증</div>
     <div id="manager-auth-status" style="font-size:13px;color:var(--text-muted);margin-bottom:12px">인증되지 않았어요. 담당자 비번으로 로그인하면 개인정보 확인과 체크리스트 수정이 가능해요.</div>
     <button class="sec-btn primary" id="manager-auth-btn" onclick="toggleManagerAuth()" aria-describedby="manager-auth-status">담당자 로그인</button>
   </div>
   <div id="manager-only-section" style="display:none">
     <div class="card" id="team-settings-card">
-      <div class="card-title">연도별 팀 관리</div>
+      <div role="heading" aria-level="2" class="card-title">연도별 팀 관리</div>
       <div class="field">
         <label class="field-label" for="team_active_year">활성 연도</label>
         <input type="number" id="team_active_year" min="2020" max="2100" placeholder="예: 2026" onchange="renderTeamSettings(this.value)" />
@@ -1109,7 +1112,7 @@
       <div id="team-settings-toast" class="toast"></div>
     </div>
     <div class="card">
-      <div class="card-title">전체 기록</div>
+      <div role="heading" aria-level="2" class="card-title">전체 기록</div>
       <div id="visit-review" class="notice" style="display:none;margin:0 0 12px"></div>
       <div id="visit-review-msg" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#1a5c4a"></div>
       <input type="search" id="rec-search" placeholder="상점 이름으로 검색" aria-label="전체 기록에서 상점 이름 검색" oninput="renderSettingsRecords()" style="width:100%;margin-bottom:8px" />
@@ -1146,7 +1149,7 @@
       <div class="list-grip" data-list="settings-records-list" aria-hidden="true" title="끌어서 목록 높이 바꾸기 (두 번 누르면 처음 크기)"></div>
     </div>
     <div class="card" id="settings-journal-print-card">
-      <div class="card-title">활동일지 출력</div>
+      <div role="heading" aria-level="2" class="card-title">활동일지 출력</div>
       <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:10px">
         활동일지는 팀별로 출력해요. 같은 날짜·같은 팀의 일지는 하나로 묶이고, 방문상점명을 기준으로 관련 체크리스트가 함께 붙어요. 활동 내용은 「일지 수정」이나 「활동일지 출력」을 누르면 볼 수 있어요.
       </p>
@@ -1157,11 +1160,11 @@
       <div class="list-grip" data-list="settings-journal-print-list" aria-hidden="true" title="끌어서 목록 높이 바꾸기 (두 번 누르면 처음 크기)"></div>
     </div>
     <div class="card">
-      <div class="card-title">주민 이용 횟수</div>
+      <div role="heading" aria-level="2" class="card-title">주민 이용 횟수</div>
       <div id="app-use" role="status" style="font-size:13px;line-height:1.8"></div>
     </div>
     <div class="card">
-      <div class="card-title">데이터 연결 상태</div>
+      <div role="heading" aria-level="2" class="card-title">데이터 연결 상태</div>
       <div id="sheet-status" class="settings-status connected">정상적으로 연결되어 있어요</div>
       <p style="font-size:13px;color:var(--text-muted);margin-top:8px">기록과 팀 설정, 비밀번호 확인은 Supabase에서 처리하고, 알림 메일은 Google Apps Script로 보내요.</p>
       <p style="font-size:12px;color:var(--text-muted);margin-top:6px">앱 버전: <span id="app-version"></span></p>
@@ -1169,7 +1172,7 @@
       <div id="settings-toast" class="toast" style="margin-top:10px"></div>
     </div>
     <div class="card">
-      <div class="card-title">앱 데이터</div>
+      <div role="heading" aria-level="2" class="card-title">앱 데이터</div>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">서버에서 다시 불러온 뒤, 이 기기에 저장된 로컬 데이터만 초기화할 수 있어요. 서버(Supabase)의 데이터는 지워지지 않아요.</p>
       <button class="sec-btn danger" onclick="clearAllData()" aria-label="이 기기의 로컬 기록만 초기화, 서버 데이터는 유지됩니다">이 기기의 로컬 기록 초기화</button>
     </div>
@@ -1181,7 +1184,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.15';
+const APP_VERSION = '2026-12-25.17';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -1354,6 +1357,7 @@ function switchApplyTab(tab) {
   if (!isApply && typeof renderMyRecommendations === 'function') renderMyRecommendations();
   var applyTab = document.querySelector('.tabs .tab:nth-child(2)');
   switchTab('apply', applyTab);
+  focusWithoutScroll(isApply ? ab : rb);
 }
 
 // ── 홈에서 모니터링단 버튼 ──────────────────────────
@@ -1362,7 +1366,7 @@ function requirePinDirect(subtab) {
   var monTab = document.querySelector('.tabs .tab:nth-child(3)');
   if (monitorUnlocked || managerUnlocked) {
     switchTab('monitor', monTab);
-    setTimeout(function() { showSubtab(subtab); }, 50);
+    setTimeout(function() { showSubtab(subtab); focusMonitorSubtab(); }, 50);
     return;
   }
   window._pendingSubtab = subtab;
@@ -1372,7 +1376,13 @@ function requirePinDirect(subtab) {
 // ── 홈에서 지도 탭으로 ──────────────────────────────
 function gotoMapTab() {
   var mapTab = document.querySelector('.tabs .tab:nth-child(4)');
+  // 가게를 골라서 온 경우에는 renderMap이 지도 목록의 그 가게로 초점을 옮깁니다.
+  if (!pendingMapPlaceKey) focusWithoutScroll(mapTab);
   switchTab('map', mapTab);
+}
+// 누른 버튼이 화면에서 사라지므로, 새로 열린 화면의 첫 메뉴로 초점을 옮깁니다.
+function focusMonitorSubtab() {
+  focusWithoutScroll(document.querySelector('#monitor .subtab[aria-selected="true"]'));
 }
 
 // ── PIN 잠금 ──────────────────────────────────────
@@ -1468,7 +1478,7 @@ function requirePin(el) {
   document.getElementById('lock-title').textContent = '모니터링단 전용';
   document.getElementById('lock-sub').textContent = '4자리 비밀번호를 입력해 주세요';
   document.getElementById('lock-error').textContent = '';
-  lockReturnFocusEl = document.activeElement;
+  lockReturnFocusEl = lastPressedEl;
   document.getElementById('lock-screen').classList.add('show');
   focusLockCard();
 }
@@ -1506,7 +1516,7 @@ function requireManagerPin(callback) {
   document.getElementById('lock-title').textContent = '담당자 확인';
   document.getElementById('lock-sub').textContent = '담당자 비밀번호를 입력해 주세요';
   document.getElementById('lock-error').textContent = '';
-  lockReturnFocusEl = document.activeElement;
+  lockReturnFocusEl = lastPressedEl;
   document.getElementById('lock-screen').classList.add('show');
   focusLockCard();
 }
@@ -1659,7 +1669,9 @@ async function checkPin() {
         if (window._pendingSubtab) {
           var _sub = window._pendingSubtab;
           window._pendingSubtab = null;
-          setTimeout(function() { showSubtab(_sub); }, 50);
+          setTimeout(function() { showSubtab(_sub); focusMonitorSubtab(); }, 50);
+        } else {
+          focusMonitorSubtab();
         }
       }
     } else {
@@ -1921,6 +1933,101 @@ function selectPill(val) {
 }
 
 // 스크린리더 전용 알림 (화면에는 보이지 않음)
+// 초점이 옮겨간 칸을 먼저 읽은 뒤 안내가 이어지도록 조금 늦게 알립니다.
+function announceSoon(msg) { setTimeout(function() { announceForSR(msg); }, 700); }
+
+// 마지막으로 누른 버튼입니다. 아이폰은 버튼을 눌러도 초점이 옮겨가지 않아,
+// 창을 닫은 뒤 돌아갈 곳을 document.activeElement로는 알 수 없습니다.
+var lastPressedEl = null;
+document.addEventListener('click', function(e) {
+  lastPressedEl = e.target.closest ? e.target.closest('button, a, [role="button"]') : null;
+}, true);
+
+// 빠진 칸 바로 아래에 이유를 보여 주고, 그 칸으로 초점을 옮깁니다.
+var fieldErrorEl = null;
+function clearFieldError() {
+  if (fieldErrorEl) fieldErrorEl.removeAttribute('aria-invalid');
+  fieldErrorEl = null;
+  document.querySelectorAll('.field-error').forEach(function(el) { el.remove(); });
+}
+function showFieldError(target, msg) {
+  clearFieldError();
+  var el = typeof target === 'string' ? document.getElementById(target) : target;
+  var note = document.createElement('div');
+  note.className = 'field-error';
+  note.textContent = msg;
+  var list = el.closest('.check-list');
+  var field = el.closest('.field');
+  if (field && !list) field.appendChild(note);
+  else (list || el.closest('label') || el).insertAdjacentElement('afterend', note);
+  fieldErrorEl = el;
+  el.setAttribute('aria-invalid', 'true');
+  el.scrollIntoView({ block: 'center' });
+  focusWithoutScroll(el);
+  announceSoon(msg);
+}
+['input', 'change'].forEach(function(type) {
+  document.addEventListener(type, function(e) {
+    if (!fieldErrorEl) return;
+    var list = fieldErrorEl.closest('.check-list');
+    if (e.target === fieldErrorEl || (list && list.contains(e.target))) clearFieldError();
+  });
+});
+
+// 화면에 이미 있는 글자를 화면낭독기용 이름으로 씁니다.
+// 필수 칸은 '필수'로 알리고, 체크 칸은 이름과 설명을 한 번에 읽게 합니다. (따로 두면 같은 말을 두 번 읽음)
+function prepareFormLabels() {
+  document.querySelectorAll('.field-label .req').forEach(function(star) {
+    star.setAttribute('aria-hidden', 'true');
+    var control = document.getElementById(star.closest('label').htmlFor);
+    if (control) control.setAttribute('aria-required', 'true');
+  });
+  document.querySelectorAll('.check-item').forEach(function(item) {
+    var info = item.querySelector('.item-info');
+    var text = ['.item-name', '.item-desc'].map(function(sel) {
+      var el = info.querySelector(sel);
+      if (!el) return '';
+      el = el.cloneNode(true);
+      el.querySelectorAll('[aria-hidden="true"]').forEach(function(x) { x.remove(); });
+      return el.textContent.trim();
+    }).filter(Boolean).join('. ');
+    item.querySelector('input').setAttribute('aria-label', text);
+    info.setAttribute('aria-hidden', 'true');
+  });
+  document.querySelectorAll('.check-list:not([role])').forEach(function(list) {
+    var title = list.previousElementSibling || list.closest('.card').querySelector('.card-title');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', title.textContent.replace('*', '').trim());
+  });
+}
+
+// 수정 창이 열리면 창 제목으로, 닫히면 열 때 눌렀던 버튼으로 초점을 옮깁니다.
+function manageModalFocus(id) {
+  var modal = document.getElementById(id);
+  var title = modal.querySelector('h3');
+  var opener = null, open = false;
+  title.setAttribute('tabindex', '-1');
+  new MutationObserver(function() {
+    var now = modal.classList.contains('show');
+    if (now === open) return;
+    open = now;
+    if (open) { opener = lastPressedEl; title.focus(); }
+    else if (opener && opener.offsetParent) focusWithoutScroll(opener);
+  }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && open && document.getElementById('place-search-modal').style.display === 'none') modal.classList.remove('show');
+  });
+}
+
+var mapCountTimer = null;
+function announceMapCount() {
+  clearTimeout(mapCountTimer);
+  mapCountTimer = setTimeout(function() {
+    var count = document.querySelectorAll('#map-list .record-item').length;
+    announceForSR(count ? '가게 ' + count + '곳이 있어요.' : '찾는 가게가 없어요.');
+  }, 900);
+}
+
 function announceForSR(msg) {
   var live = document.getElementById('sr-announcer');
   if (!live) return;
@@ -1956,7 +2063,13 @@ function previewPhotos(input) {
     selectedPhotos.push(file);
   });
   const count = selectedPhotos.length;
-  document.querySelector('.photo-drop p').textContent = count > 0 ? `${count}장 선택됨` : '탭해서 사진 추가하기';
+  setPhotoDropCount(count);
+  if (count) announceSoon('사진 ' + count + '장을 골랐어요.' + (input.files.length > 6 ? ' 최대 6장이라 앞의 6장만 담았어요.' : ''));
+}
+function setPhotoDropCount(count) {
+  var drop = document.querySelector('#sub-check .photo-drop');
+  drop.querySelector('p').textContent = count > 0 ? count + '장 선택됨' : '탭해서 사진 추가하기';
+  drop.setAttribute('aria-label', '현장 사진 추가하기. ' + (count > 0 ? count + '장 선택됨. 다시 고르면 바뀌어요. ' : '') + '최대 6장');
 }
 
 async function filesToBase64(files) {
@@ -2066,12 +2179,12 @@ async function submitApply() {
   const other = document.getElementById('a_other').checked;
   const memo = document.getElementById('a_memo').value.trim();
   const privacy = document.getElementById('a_privacy').checked;
-  if (!privacy) { showToast('apply-toast','개인정보 수집 및 이용에 동의해 주세요.','error'); return; }
-  if (!name) { showToast('apply-toast','상호명을 입력해 주세요.','error'); return; }
+  if (!name) { showFieldError('a_name','상호명을 입력해 주세요.'); return; }
 
-  if (!applyname) { showToast('apply-toast','이름 또는 닉네임을 입력해 주세요.','error'); return; }
-  if (!phone) { showToast('apply-toast','연락처를 입력해 주세요.','error'); return; }
-  if (!braille && !easy && !ramp && !other) { showToast('apply-toast','신청 항목을 하나 이상 선택해 주세요.','error'); return; }
+  if (!braille && !easy && !ramp && !other) { showFieldError('a_braille','신청 항목을 하나 이상 선택해 주세요.'); return; }
+  if (!applyname) { showFieldError('a_applyname','이름 또는 닉네임을 입력해 주세요.'); return; }
+  if (!phone) { showFieldError('a_phone','연락처를 입력해 주세요.'); return; }
+  if (!privacy) { showFieldError('a_privacy','개인정보 수집 및 이용에 동의해 주세요.'); return; }
   const otherDetail = document.getElementById('a_other_detail').value.trim();
   const otherLabel = other ? (otherDetail ? '기타(' + otherDetail + ')' : '기타') : '';
   const items = [braille && '점자메뉴판·QR 메뉴', easy && '쉬운 메뉴판', ramp && '경사로', otherLabel].filter(Boolean).join(', ');
@@ -2231,7 +2344,7 @@ function populateMonitorTeamSelect() {
   if (!teamSel) return;
   var teams = teamsForActiveYear();
   var cur = teamSel.value;
-  teamSel.innerHTML = '<option value="">-- 팀을 선택하세요 --</option>';
+  teamSel.innerHTML = '<option value="">팀을 선택하세요</option>';
   teams.forEach(function(t) {
     var opt = document.createElement('option');
     opt.value = t.name;
@@ -2298,15 +2411,15 @@ async function submitMonitor() {
   const teamMembers = isPersonal ? personalName : (monitorTeam && monitorTeam.members ? monitorTeam.members.join(', ') : '');
   const effTeamName = isPersonal ? '개인 수시 확인' : teamName;
   const author = teamMembers || effTeamName;
-  if (!place) { showToast('monitor-toast','장소명을 입력해 주세요.','error'); return; }
-  if (!addr)  { showToast('monitor-toast','주소를 입력해 주세요.','error'); return; }
-  if (!date)  { showToast('monitor-toast','날짜를 선택해 주세요.','error'); return; }
+  if (!place) { showFieldError('m_place','장소명을 입력해 주세요.'); return; }
+  if (!addr)  { showFieldError('m_addr','주소를 입력해 주세요.'); return; }
+  if (!date)  { showFieldError('m_date','날짜를 선택해 주세요.'); return; }
   if (isPersonal) {
-    if (!personalName) { showToast('monitor-toast','확인한 분의 이름을 입력해 주세요.','error'); return; }
-  } else if (!teamName) { showToast('monitor-toast','활동 팀을 선택해 주세요.','error'); return; }
-  if (!visitType) { showToast('monitor-toast','방문 목적을 선택해 주세요.','error'); return; }
-  if (visitType === '새로 보급한 상점' && !checkedValues('m_new_items').length) { showToast('monitor-toast','설치한 물품을 하나 이상 골라 주세요.','error'); return; }
-  if (!comment) { showToast('monitor-toast','종합 의견을 입력해 주세요.','error'); return; }
+    if (!personalName) { showFieldError('m_personal_name','확인한 분의 이름을 입력해 주세요.'); return; }
+  } else if (!teamName) { showFieldError('m_team','활동 팀을 선택해 주세요.'); return; }
+  if (!visitType) { showFieldError('m_visit_type','방문 목적을 선택해 주세요.'); return; }
+  if (visitType === '새로 보급한 상점' && !checkedValues('m_new_items').length) { showFieldError(document.querySelector('input[name="m_new_items"]'),'설치한 물품을 하나 이상 골라 주세요.'); return; }
+  if (!comment) { showFieldError('m_comment','종합 의견을 입력해 주세요.'); return; }
   const newSupplyExtra = visitType === '새로 보급한 상점' ? newSupplyNotes() : [];
   const existingSupplyExtra = visitType === '기존 보급처 확인' ? existingSupplyNotes() : [];
   const comfortStoreExtra = visitType === '이용하기 편한 상점 확인' ? comfortStoreNotes() : [];
@@ -2418,8 +2531,7 @@ async function submitMonitor() {
   // 사진 초기화
   selectedPhotos = [];
   document.getElementById('photo-grid').innerHTML = '';
-  var dropP = document.querySelector('.photo-drop p');
-  if (dropP) dropP.textContent = '탭해서 사진 추가하기';
+  setPhotoDropCount(0);
   document.getElementById('m_photos').value = '';
   document.getElementById('m_date').valueAsDate = new Date();
 }
@@ -2523,7 +2635,7 @@ async function initJournal() {
   // 팀 목록 업데이트
   var cur = teamSel.value;
   var teams = teamsForActiveYear();
-  teamSel.innerHTML = '<option value="">-- 팀을 선택하세요 --</option>';
+  teamSel.innerHTML = '<option value="">팀을 선택하세요</option>';
   teams.forEach(function(t) {
     var opt = document.createElement('option');
     opt.value = t.name;
@@ -2619,14 +2731,14 @@ async function submitJournal() {
   var teamName = teamEl.value;
   var memo = memoEl ? memoEl.value.trim() : '';
   var extra = extraEl ? extraEl.value.trim() : '';
-  if (!date) { showToast('journal-toast','활동 날짜를 선택해 주세요.','error'); return; }
-  if (!startTime) { showToast('journal-toast','활동 시작 시간을 입력해 주세요.','error'); return; }
-  if (!endTime) { showToast('journal-toast','활동 종료 시간을 입력해 주세요.','error'); return; }
-  if (endTime < startTime) { showToast('journal-toast','종료 시간이 시작 시간보다 빨라요. 다시 확인해 주세요.','error'); return; }
+  if (!date) { showFieldError('j_date','활동 날짜를 선택해 주세요.'); return; }
+  if (!startTime) { showFieldError('j_start','활동 시작 시간을 입력해 주세요.'); return; }
+  if (!endTime) { showFieldError('j_end','활동 종료 시간을 입력해 주세요.'); return; }
+  if (endTime < startTime) { showFieldError('j_end','종료 시간이 시작 시간보다 빨라요. 다시 확인해 주세요.'); return; }
   // 저장·출력에는 "14:00~16:00" 형태의 한 줄 문자열로 담습니다.
   var time = startTime + '~' + endTime;
-  if (!teamName) { showToast('journal-toast','활동 팀을 선택해 주세요.','error'); return; }
-  if (!memo) { showToast('journal-toast','활동 내용을 입력해 주세요.','error'); return; }
+  if (!teamName) { showFieldError('j_team','활동 팀을 선택해 주세요.'); return; }
+  if (!memo) { showFieldError('j_memo','활동 내용을 입력해 주세요.'); return; }
   // 최신 체크리스트 동기화 — 팀원이 다른 기기에서 방금 제출한 기록이 빠지지 않도록
   setLoading('journal-btn', true, '일지 제출하기');
   try {
@@ -2655,7 +2767,7 @@ async function submitJournal() {
   });
   var stores = monRecords.map(function(r) { return r.name; });
   if (extra) extra.split(',').map(function(s) { return s.trim(); }).filter(Boolean).forEach(function(s) { stores.push(s); });
-  if (!stores.length) { setLoading('journal-btn', false, '일지 제출하기'); showToast('journal-toast','방문 상점이 없어요. 날짜·팀을 확인하거나 직접 추가해 주세요.','error'); return; }
+  if (!stores.length) { setLoading('journal-btn', false, '일지 제출하기'); showFieldError('j_extra','방문 상점이 없어요. 날짜·팀을 확인하거나 직접 추가해 주세요.'); return; }
   var storeList = stores.join(', ');
   var ts = new Date().toLocaleString('ko-KR');
   var journalId = crypto.randomUUID();
@@ -2707,11 +2819,11 @@ function renderJournalList() {
   if (!el) return;
   var journals = getJournals();
   if (!journals.length) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon" aria-hidden="true">📝</div>아직 작성된 일지가 없어요</div>';
+    el.innerHTML = '<div class="empty-state" role="listitem"><div class="empty-icon" aria-hidden="true">📝</div>아직 작성된 일지가 없어요</div>';
     return;
   }
   el.innerHTML = journals.map(function(j) {
-    return '<div class="journal-item">'
+    return '<div class="journal-item" role="listitem">'
       + '<div class="journal-item-header">'
       + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + escapeHtml((j.date||'') + (j.time?' '+j.time:'')) + '</span>'
       + '<span class="journal-item-team"><span aria-hidden="true">👥</span> ' + escapeHtml((j.team||'') + (j.author?' ('+j.author+')':'')) + '</span>'
@@ -2734,9 +2846,9 @@ async function submitRecommend() {
   var author = document.getElementById('r_author').value.trim();
   var phone = (document.getElementById('r_phone')||{}).value || '';
   var intro = (document.getElementById('r_intro')||{}).value || '';
-  if (!name) { showToast('recommend-toast','상호명을 입력해 주세요.','error'); return; }
+  if (!name) { showFieldError('r_name','상호명을 입력해 주세요.'); return; }
 
-  if (!author) { showToast('recommend-toast','이름 또는 닉네임을 입력해 주세요.','error'); return; }
+  if (!author) { showFieldError('r_author','이름 또는 닉네임을 입력해 주세요.'); return; }
   var goods = [];
   if (document.getElementById('r_braille').checked) goods.push('점자메뉴판 또는 QR 메뉴');
   if (document.getElementById('r_ramp').checked) goods.push('문턱 없이 출입 쉬움');
@@ -3363,14 +3475,14 @@ function openPlaceSearch(target) {
     return;
   }
   _placeSearchTarget = target;
-  placeSearchReturnFocusEl = document.activeElement;
+  placeSearchReturnFocusEl = lastPressedEl;
 
   // 이미 입력된 상호명 가져와서 검색창에 자동 입력
   var nameId = target === 'apply' ? 'a_name' : target === 'recommend' ? 'r_name' : 'm_place';
   var existingName = (document.getElementById(nameId) || {}).value || '';
   var searchInput = document.getElementById('place-search-input');
   searchInput.value = existingName;
-  document.getElementById('place-list').innerHTML = '<div class="place-empty">검색 버튼을 눌러주세요</div>';
+  document.getElementById('place-list').innerHTML = '<div class="place-empty" role="listitem">검색 버튼을 눌러주세요</div>';
   document.getElementById('place-search-modal').style.display = 'flex';
   setTimeout(function() {
     searchInput.focus();
@@ -3394,24 +3506,29 @@ function searchPlace() {
   ps.keywordSearch(keyword, function(data, status) {
     var listEl = document.getElementById('place-list');
     if (status !== kakao.maps.services.Status.OK || !data.length) {
-      listEl.innerHTML = '<div class="place-empty">검색 결과가 없어요.<br>다른 이름으로 검색해보세요.</div>';
+      listEl.innerHTML = '<div class="place-empty" role="listitem">검색 결과가 없어요.<br>다른 이름으로 검색해보세요.</div>';
+      announceForSR('검색 결과가 없어요. 다른 이름으로 검색해 보세요.');
       return;
     }
     listEl.innerHTML = '';
     data.slice(0, 15).forEach(function(place) {
       var item = document.createElement('div');
       item.className = 'place-item';
-      item.setAttribute('role', 'listitem');
+      item.setAttribute('role', 'button');
       item.setAttribute('tabindex', '0');
-      item.setAttribute('aria-label', place.place_name + ' ' + place.road_address_name);
+      item.setAttribute('aria-label', place.place_name + ', ' + (place.road_address_name || place.address_name || '') + '. 이 장소 고르기');
       item.innerHTML =
         '<div class="place-category">' + escapeHtml(place.category_name ? place.category_name.split(' > ').pop() : '') + '</div>' +
         '<div class="place-name">' + escapeHtml(place.place_name) + '</div>' +
         '<div class="place-addr">' + escapeHtml(place.road_address_name || place.address_name) + '</div>';
       item.onclick = function() { selectPlace(place); };
-      item.onkeydown = function(e) { if (e.key === 'Enter') selectPlace(place); };
-      listEl.appendChild(item);
+      item.onkeydown = function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPlace(place); } };
+      var row = document.createElement('div');
+      row.setAttribute('role', 'listitem');
+      row.appendChild(item);
+      listEl.appendChild(row);
     });
+    announceForSR('검색 결과 ' + Math.min(data.length, 15) + '곳이 있어요. 아래 목록에서 골라 주세요.');
   });  // 전국 검색 (반경 제한 없음)
 }
 
@@ -3470,6 +3587,7 @@ function selectPlace(place) {
     document.getElementById('ef_place_id').value = placeId;
   }
   closePlaceSearch();
+  announceSoon(name + ', 상호명과 주소를 입력했어요.');
 }
 
 // 모달 바깥 클릭시 닫기
@@ -3906,6 +4024,7 @@ function previewEditPhotos(input) {
     grid.appendChild(img);
     editSelectedPhotos.push(file);
   });
+  if (editSelectedPhotos.length) announceSoon('사진 ' + editSelectedPhotos.length + '장을 골랐어요. 수정 저장을 눌러야 올라가요.');
   if (label) {
     label.textContent = editSelectedPhotos.length > 0
       ? editSelectedPhotos.length + '장 추가 예정 (저장을 눌러야 올라가요)'
@@ -3997,7 +4116,7 @@ function renderEditForm(r) {
       <div class="field"><label class="field-label" for="ef_addr">주소</label>
         <div style="display:flex;gap:8px">
           <input type="text" id="ef_addr" value="${escapeHtml(r.addr || '')}" placeholder="주소를 확인해서 입력해 주세요" style="flex:1" />
-          <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
+          <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:#1a5c4a;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
         <input type="hidden" id="ef_lat" value="${escapeHtml(r.lat || '')}" />
         <input type="hidden" id="ef_lng" value="${escapeHtml(r.lng || '')}" />
@@ -4022,7 +4141,7 @@ function renderEditForm(r) {
       <div class="field"><label class="field-label" for="ef_addr">주소</label>
         <div style="display:flex;gap:8px">
           <input type="text" id="ef_addr" value="${escapeHtml(r.addr || '')}" placeholder="주소를 확인해서 입력해 주세요" style="flex:1" />
-          <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
+          <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:#1a5c4a;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
         <input type="hidden" id="ef_lat" value="${escapeHtml(r.lat || '')}" />
         <input type="hidden" id="ef_lng" value="${escapeHtml(r.lng || '')}" />
@@ -4058,7 +4177,7 @@ function renderEditForm(r) {
       if (r.team_name && !editIsPersonal && names.indexOf(r.team_name) < 0) names.push(r.team_name);
       return names;
     })();
-    const editTeamOptions = '<option value="">-- 팀을 선택하세요 --</option>' + editTeamNames.map(function(n) {
+    const editTeamOptions = '<option value="">팀을 선택하세요</option>' + editTeamNames.map(function(n) {
       return '<option value="' + escapeHtml(n) + '"' + (!editIsPersonal && n === r.team_name ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
     }).join('');
     body.innerHTML = `
@@ -4066,7 +4185,7 @@ function renderEditForm(r) {
       <div class="field"><label class="field-label" for="ef_addr">주소</label>
         <div style="display:flex;gap:8px">
           <input type="text" id="ef_addr" value="${escapeHtml(r.addr || '')}" style="flex:1" />
-          <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:var(--teal);cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
+          <button type="button" onclick="openPlaceSearch('edit')" style="padding:0 12px;background:var(--teal-light);border:1.5px solid var(--teal-mid);border-radius:var(--radius-sm);font-size:12px;font-weight:600;color:#1a5c4a;cursor:pointer;white-space:nowrap;font-family:'Noto Sans KR',sans-serif" aria-label="지도에서 장소 찾기"><span aria-hidden="true">🔍</span> 찾기</button>
         </div>
         <input type="hidden" id="ef_lat" value="${escapeHtml(r.lat || '')}" />
         <input type="hidden" id="ef_lng" value="${escapeHtml(r.lng || '')}" />
@@ -6157,7 +6276,7 @@ function renderMap() {
   const recordListEl = listEl;
 
   if (displayRecords.length === 0) {
-    recordListEl.innerHTML = '<div class="empty-state"><div class="empty-icon" aria-hidden="true">📍</div>아직 기록이 없어요</div>';
+    recordListEl.innerHTML = '<div class="empty-state" role="listitem"><div class="empty-icon" aria-hidden="true">📍</div>' + (searchKeyword ? '찾는 가게가 없어요' : '아직 기록이 없어요') + '</div>';
     return;
   }
 
@@ -6177,7 +6296,6 @@ function renderMap() {
     item.className = 'record-item';
     item.style.cursor = 'pointer';
     item.setAttribute('role', 'listitem');
-    item.setAttribute('tabindex', '0');
     const mapVisitSummary = visitPurposeFromExtras(rec.extras || rec.extra_notes || rec.items || '');
     const mapSummaryText = rec.type === 'monitor'
       ? (mapVisitSummary ? '방문 목적: ' + mapVisitSummary : '')
@@ -6199,8 +6317,8 @@ function renderMap() {
     if (isPublicView) {
       // 항목 하나를 스크린리더가 한 번에 읽도록, 바깥 요소에 전체 문장을 aria-label로 붙이고
       // 안쪽 화면 표시용 내용은 aria-hidden으로 감춥니다. (홈 목록과 동일한 방식)
-      item.setAttribute('aria-label', [rec.name, rec.addr].concat(publicFacts, publicPoints).filter(Boolean).join(', ') + '. 지도에서 위치 보기');
-      item.innerHTML = '<div aria-hidden="true">'
+      const srLabel = [rec.name, rec.addr].concat(publicFacts, publicPoints).filter(Boolean).join(', ') + '. 지도에서 위치 보기';
+      item.innerHTML = '<div class="map-item-btn" role="button" tabindex="0" aria-label="' + escapeHtml(srLabel) + '"><div aria-hidden="true">'
         + '<div class="rec-top" style="justify-content:flex-start;gap:6px">'
         + '<span style="width:10px;height:10px;border-radius:50%;background:'+markerColor+';display:inline-block;flex-shrink:0"></span>'
         + '<span class="rec-name">'+escapeHtml(rec.name || '')+'</span>'
@@ -6208,10 +6326,11 @@ function renderMap() {
         + '<div class="rec-addr">'+escapeHtml(rec.addr || '')+'</div>'
         + placeFactsHtml(publicFacts)
         + (publicPoints.length ? '<div style="font-size:12px;color:#1a5c4a;margin-top:6px;background:var(--teal-light);display:inline-block;padding:2px 8px;border-radius:10px">'+escapeHtml(publicPoints.join(' · '))+'</div>' : '')
-        + '</div>';
+        + '</div></div>';
     } else {
-      item.setAttribute('aria-label', rec.name + ', ' + rec.addr + ', ' + typeLabel + (statusKey === 'unverified' ? ', 미검증' : '') + (actionLabel ? ', ' + actionLabel : '') + (mapSummaryText ? ', ' + mapSummaryText : '') + '. 지도에서 위치 보기');
-      item.innerHTML = '<div class="rec-top" style="justify-content:flex-start;gap:6px">'
+      const srLabel = (rec.name + ', ' + rec.addr + ', ' + typeLabel + (statusKey === 'unverified' ? ', 미검증' : '') + (actionLabel ? ', ' + actionLabel : '') + (mapSummaryText ? ', ' + mapSummaryText : '') + '. 지도에서 위치 보기');
+      item.innerHTML = '<div class="map-item-btn" role="button" tabindex="0" aria-label="' + escapeHtml(srLabel) + '"><div aria-hidden="true">'
+        + '<div class="rec-top" style="justify-content:flex-start;gap:6px">'
         + '<span style="width:10px;height:10px;border-radius:50%;background:'+markerColor+';display:inline-block;flex-shrink:0" aria-hidden="true"></span>'
         + '<span class="rec-name">'+escapeHtml(rec.name)+'</span>'
         + verifiedBadge
@@ -6220,18 +6339,19 @@ function renderMap() {
         + '<div class="rec-tags"><span class="'+typeTagStyle+'">'+escapeHtml(typeLabel)+'</span>'
         + (actionLabel ? '<span class="'+actionTagStyle+'">'+escapeHtml(actionLabel)+'</span>' : '')
         + (mapSummaryText ? '<span class="tag" style="background:#f0fdf4;color:#166534">'+escapeHtml(mapSummaryText)+'</span>' : '')
-        + '</div>'
+        + '</div></div></div>'
         + groupNoteHtml
         + extraHtml;
     }
     // 키보드 Enter로도 클릭 가능하게
-    item.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); }
+    const itemBtn = item.querySelector('.map-item-btn');
+    itemBtn.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); itemBtn.click(); }
     });
     recordListEl.appendChild(item);
     // 홈에서 고른 가게면 목록의 그 가게로 초점을 옮겨, 화면낭독기가 바로 읽게 합니다.
     const isPicked = !!pendingMapPlaceKey && placeKeyOf(rec, allRecords) === pendingMapPlaceKey;
-    if (isPicked) item.focus({ preventScroll: true });
+    if (isPicked) itemBtn.focus({ preventScroll: true });
 
     const detailToggle = item.querySelector('.map-detail-toggle');
     if (detailToggle) {
@@ -6298,6 +6418,7 @@ function renderMap() {
       });
 
       item.addEventListener('click', function() {
+        if (!isPicked || !pendingMapPlaceKey) announceSoon((rec.name || '가게') + ' 위치를 지도에 표시했어요.');
         kakao.maps.event.trigger(mapInstance, 'resize');
         mapInstance.setCenter(coords);
         if (currentInfoWindow) currentInfoWindow.close();
@@ -6305,9 +6426,9 @@ function renderMap() {
         currentInfoWindow = info;
       });
       if (isPicked) {
-        pendingMapPlaceKey = '';
         mapInstance.setLevel(3);
         item.click();
+        pendingMapPlaceKey = '';
       }
     }
 
@@ -6342,6 +6463,8 @@ document.getElementById('m_date').valueAsDate = new Date();
 // 1) 과거 버전에서 남아있을 수 있는 담당자 관련 저장값(레거시 키)을 정리합니다.
 clearPersistedManagerAuth();
 // 2) 모니터링단 세션은 sessionStorage에서 복원하고, 담당자는 항상 잠금 상태로 시작합니다.
+prepareFormLabels();
+['edit-modal', 'my-rec-edit-modal'].forEach(manageModalFocus);
 restoreAuthSession();
 countAppUse('open');
 updateManagerAuthUI();
