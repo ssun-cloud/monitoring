@@ -1085,12 +1085,20 @@
     </div>
     <div class="card">
       <div class="card-title">전체 기록</div>
+      <input type="search" id="rec-search" placeholder="상점 이름으로 검색" aria-label="전체 기록에서 상점 이름 검색" oninput="renderSettingsRecords()" style="width:100%;margin-bottom:8px" />
       <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <select id="rec-filter-type" onchange="renderSettingsRecords()" aria-label="유형 필터" style="flex:1;min-width:100px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif">
           <option value="">전체 유형</option>
           <option value="apply">보급 신청</option>
           <option value="monitor">모니터링</option>
           <option value="recommend">상점 추천</option>
+        </select>
+        <select id="rec-filter-visit" onchange="renderSettingsRecords()" aria-label="방문 목적 필터 (모니터링 기록)" style="flex:1 1 100%;order:1;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif">
+          <option value="">전체 방문 목적</option>
+          <option value="새로 보급한 상점">새로 보급한 상점</option>
+          <option value="기존 보급처 확인">기존 보급처 확인</option>
+          <option value="이용하기 편한 상점 확인">이용하기 편한 상점 확인</option>
+          <option value="지원이 필요한 상점 확인">지원이 필요한 상점 확인</option>
         </select>
         <select id="rec-filter-action" onchange="renderSettingsRecords()" aria-label="상태 필터" style="flex:1;min-width:100px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:'Noto Sans KR',sans-serif">
           <option value="">전체 상태</option>
@@ -1102,9 +1110,9 @@
           <option value="추천">추천</option>
         </select>
       </div>
-      <button type="button" class="sec-btn primary" onclick="openPrintFilteredChecklists()" style="margin:0 0 10px 0"><span aria-hidden="true">🖨️</span> 현재 조건의 체크리스트만 출력</button>
+      <button type="button" class="sec-btn primary" onclick="openPrintFilteredChecklists()" style="margin:0 0 10px 0"><span aria-hidden="true">🖨️</span> 지금 보이는 기록 출력</button>
       <button type="button" class="sec-btn primary" onclick="downloadMonitoringExcel()" style="margin:0 0 10px 0;background:#117f3a;border-color:#117f3a"><span aria-hidden="true">📊</span> 전체 활동 기록 엑셀로 받기</button>
-      <div id="settings-records-count" style="font-size:12px;color:var(--text-muted);margin-bottom:8px"></div>
+      <div id="settings-records-count" role="status" style="font-size:12px;color:var(--text-muted);margin-bottom:8px"></div>
       <div id="settings-records-list" class="settings-list-scroll" role="list" aria-label="기록 목록">
         <div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div>기록이 없어요. "최신 기록 다시 불러오기"를 눌러주세요.</div>
       </div>
@@ -1112,7 +1120,7 @@
     <div class="card" id="settings-journal-print-card">
       <div class="card-title">활동일지 출력</div>
       <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:10px">
-        활동일지는 팀별로 출력해요. 같은 날짜·같은 팀의 일지는 하나로 묶이고, 방문상점명을 기준으로 관련 체크리스트가 함께 붙어요.
+        활동일지는 팀별로 출력해요. 같은 날짜·같은 팀의 일지는 하나로 묶이고, 방문상점명을 기준으로 관련 체크리스트가 함께 붙어요. 활동 내용은 「일지 수정」이나 「활동일지 출력」을 누르면 볼 수 있어요.
       </p>
       <button type="button" class="sec-btn primary" onclick="refreshJournalReports()" style="margin-bottom:10px"><span aria-hidden="true">🔄</span> 활동일지 새로고침</button>
       <div id="settings-journal-print-list" class="settings-list-scroll" role="list" aria-label="활동일지 출력 목록">
@@ -1122,7 +1130,7 @@
     <div class="card">
       <div class="card-title">데이터 연결 상태</div>
       <div id="sheet-status" class="settings-status connected">정상적으로 연결되어 있어요</div>
-      <p style="font-size:13px;color:var(--text-muted);margin-top:8px">신청·추천·모니터링 기록은 Supabase에 저장되고, 비밀번호 확인과 알림 메일 발송은 별도 시스템(Google Apps Script)을 통해 처리돼요.</p>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:8px">기록과 팀 설정, 비밀번호 확인은 Supabase에서 처리하고, 알림 메일은 Google Apps Script로 보내요.</p>
       <p style="font-size:12px;color:var(--text-muted);margin-top:6px">앱 버전: <span id="app-version"></span></p>
       <button class="sec-btn primary" onclick="loadFromSheet()" style="margin-top:12px" aria-label="서버에서 최신 기록 다시 불러오기"><span aria-hidden="true">📥</span> 최신 기록 다시 불러오기</button>
       <div id="settings-toast" class="toast" style="margin-top:10px"></div>
@@ -1140,7 +1148,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.6';
+const APP_VERSION = '2026-12-25.7';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -4673,16 +4681,13 @@ function renderSettingsJournalPrints() {
   }
   el.innerHTML = journals.map(function(j) {
     var relatedRecords = getRelatedRecordsForJournal(j);
-    var relatedCount = relatedRecords.length;
     var storeText = getJournalStoreListText(j, relatedRecords);
     return '<div class="journal-item" role="listitem">'
       + '<div class="journal-item-header">'
-      + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + escapeHtml(formatPrintDate(j.date || j.activity_date || '')) + (j.time ? ' ' + escapeHtml(j.time) : '') + '</span>'
-      + '<span class="journal-item-team">체크리스트 ' + relatedCount + '건</span>'
+      + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + escapeHtml(formatPrintDate(j.date || j.activity_date || '')) + '</span>'
+      + '<span class="journal-item-team"><span aria-hidden="true">👥</span> ' + escapeHtml(j.team || '팀 정보 없음') + '</span>'
       + '</div>'
-      + '<div class="journal-item-stores"><span aria-hidden="true">👥</span> ' + escapeHtml(j.team || '팀 정보 없음') + (j.author ? ' · ' + escapeHtml(j.author) : '') + '</div>'
-      + (storeText ? '<div class="journal-item-memo"><span aria-hidden="true">🏪</span> ' + escapeHtml(storeText) + '</div>' : '')
-      + (j.memo ? '<div class="journal-item-memo"><span aria-hidden="true">💬</span> ' + escapeHtml(String(j.memo).slice(0, 120)) + (String(j.memo).length > 120 ? '…' : '') + '</div>' : '')
+      + '<div class="journal-item-stores"><span aria-hidden="true">🏪</span> ' + escapeHtml(storeText || '상점 정보 없음') + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
       + '<button type="button" class="sec-btn journal-edit-btn" data-journal-index="' + j.__journalIndex + '" style="margin:0;font-size:12px;padding:8px 10px"><span aria-hidden="true">✏️</span> 일지 수정</button>'
       + '<button type="button" class="sec-btn primary print-journal-report-btn" data-journal-index="' + j.__journalIndex + '" style="margin:0;font-size:12px;padding:8px 10px"><span aria-hidden="true">📝</span> 활동일지 출력</button>'
@@ -4766,41 +4771,67 @@ async function openPrintMonitorRecordById(recordId) {
 }
 
 
-function getFilteredSettingsMonitorRecords() {
-  var typeFilter = (document.getElementById('rec-filter-type')||{}).value || '';
-  var actionFilter = (document.getElementById('rec-filter-action')||{}).value || '';
-  return getRecords().filter(function(r) {
-    if (!typeMatches(r, 'monitor')) return false;
-    if (typeFilter && typeFilter !== 'monitor') return false;
-    if (actionFilter && !actionMatches(r, actionFilter)) return false;
-    return true;
-  });
+// 전체 기록의 검색어·유형·방문 목적·상태 조건입니다. 화면 목록과 출력이 같은 조건을 씁니다.
+function settingsRecordFilter() {
+  var valueOf = function(id) { return (document.getElementById(id) || {}).value || ''; };
+  var type = valueOf('rec-filter-type');
+  var action = valueOf('rec-filter-action');
+  var keyword = normalizePrintText(valueOf('rec-search'));
+  // 방문 목적은 모니터링 기록에만 있어서, 신청·추천을 볼 때는 고를 수 없게 합니다.
+  var visitEl = document.getElementById('rec-filter-visit');
+  if (visitEl) {
+    visitEl.disabled = type === 'apply' || type === 'recommend';
+    if (visitEl.disabled) visitEl.value = '';
+  }
+  var visit = visitEl ? visitEl.value : '';
+  return {
+    label: [keyword && '검색: ' + valueOf('rec-search').trim(), { apply: '보급 신청', monitor: '모니터링', recommend: '상점 추천' }[type], visit, action].filter(Boolean).join(' · ') || '전체 기록',
+    matches: function(r) {
+      if (type && !typeMatches(r, type)) return false;
+      if (visit && (!typeMatches(r, 'monitor') || visitPurposeFromExtras(r.extras || r.extra_notes) !== visit)) return false;
+      if (action && !actionMatches(r, action)) return false;
+      if (keyword && normalizePrintText(r.name || r.place || '').indexOf(keyword) < 0) return false;
+      return true;
+    }
+  };
+}
+// 신청·추천 출력에는 신청자(추천자) 이름, 연락처, 요청 메모를 넣지 않습니다.
+function requestPrintBlock(r) {
+  var isApply = typeMatches(r, 'apply');
+  var row = function(label, value) { return value ? '<tr><th>' + label + '</th><td>' + escapeHtml(value) + '</td></tr>' : ''; };
+  return '<div class="record-box"><div class="box-title">' + escapeHtml(r.name || '장소명 없음') + '</div>'
+    + '<table><tbody>'
+    + row('유형', isApply ? '보급 신청' : '상점 추천')
+    + row('주소', r.addr)
+    + row(isApply ? '신청일' : '추천일', formatPrintDate(r.timestamp || r.created_at || ''))
+    + row(isApply ? '신청 항목' : '좋은 점', r.items)
+    + (isApply ? '' : row('소개', r.intro))
+    + row('상태', getRecordAction(r))
+    + '</tbody></table></div>';
 }
 
 async function openPrintFilteredChecklists() {
-  if (!managerUnlocked) { alert('체크리스트 목록 출력은 담당자만 사용할 수 있어요.'); return; }
-  var typeFilter = (document.getElementById('rec-filter-type')||{}).value || '';
-  if (typeFilter === 'apply' || typeFilter === 'recommend') {
-    alert('체크리스트 출력은 모니터링 기록에서만 사용할 수 있어요. 유형 필터를 "모니터링" 또는 "전체 유형"으로 바꿔 주세요.');
-    return;
-  }
-  var records = getFilteredSettingsMonitorRecords();
-  if (!records.length) { alert('현재 조건에 해당하는 모니터링 체크리스트 기록이 없어요.'); return; }
+  if (!managerUnlocked) { alert('기록 출력은 담당자만 사용할 수 있어요.'); return; }
+  var filter = settingsRecordFilter();
+  var records = getRecords().filter(filter.matches);
+  if (!records.length) { alert('지금 조건에 맞는 기록이 없어요.'); return; }
   var win = window.open('', '_blank');
   if (!win) { alert('팝업이 차단되었어요. 팝업 허용 후 다시 시도해 주세요.'); return; }
   win.document.open();
-  win.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>인쇄 준비 중</title></head><body style="font-family:sans-serif;padding:24px">체크리스트 목록 출력 화면을 준비하고 있어요...</body></html>');
+  win.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>인쇄 준비 중</title></head><body style="font-family:sans-serif;padding:24px">출력 화면을 준비하고 있어요...</body></html>');
   win.document.close();
 
   var blocks = [];
   for (var i = 0; i < records.length; i++) {
     var r = records[i];
+    if (!typeMatches(r, 'monitor')) { blocks.push(requestPrintBlock(r)); continue; }
     var photos = await fetchPrintPhotos(r.id);
     var photosHtml = photos.length ? '<div class="photos">' + photos.slice(0, 6).map(function(p, pi) {
       return '<figure><img src="' + escapeHtml(p.url) + '" alt="' + escapeHtml(r.name || '현장') + ' 사진 ' + (pi+1) + '"><figcaption>' + escapeHtml(p.name) + '</figcaption></figure>';
     }).join('') + '</div>' : '<div class="empty">사진 없음</div>';
     blocks.push('<div class="record-box"><div class="box-title">' + escapeHtml(r.name || '장소명 없음') + '</div>'
       + '<table><tbody>'
+      + '<tr><th>유형</th><td>모니터링</td></tr>'
       + '<tr><th>주소</th><td>' + escapeHtml(r.addr || '') + '</td></tr>'
       + '<tr><th>점검일</th><td>' + escapeHtml(formatPrintDate(r.date || r.monitored_at || '')) + '</td></tr>'
       + '<tr><th>활동 팀</th><td>' + escapeHtml(r.team_name || r.recorder || r.author || '') + '</td></tr>'
@@ -4813,11 +4844,10 @@ async function openPrintFilteredChecklists() {
   }
 
   var today = new Date().toLocaleDateString('ko-KR');
-  var actionFilter = (document.getElementById('rec-filter-action')||{}).value || '전체 상태';
-  var doc = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>체크리스트 목록 인쇄</title><style>' + printStylesForReport() + '</style></head><body><div class="page">'
-    + '<div class="top"><div><div class="title">열린 마을 만들기 체크리스트 목록</div><div class="subtitle">' + escapeHtml(actionFilter) + ' · ' + records.length + '건 · 출력일 ' + escapeHtml(today) + '</div></div><div class="print-actions"><button class="primary" onclick="window.print()">인쇄 / PDF 저장</button><button class="secondary" onclick="window.close()">닫기</button></div></div>'
+  var doc = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>기록 목록 인쇄</title><style>' + printStylesForReport() + '</style></head><body><div class="page">'
+    + '<div class="top"><div><div class="title">열린 마을 만들기 기록 목록</div><div class="subtitle">' + escapeHtml(filter.label) + ' · ' + records.length + '건 · 출력일 ' + escapeHtml(today) + '</div></div><div class="print-actions"><button class="primary" onclick="window.print()">인쇄 / PDF 저장</button><button class="secondary" onclick="window.close()">닫기</button></div></div>'
     + blocks.join('')
-    + '<div class="footer">열린 마을 만들기 체크리스트 목록</div></div></body></html>';
+    + '<div class="footer">열린 마을 만들기 기록 목록</div></div></body></html>';
   win.document.open(); win.document.write(doc); win.document.close();
 }
 
@@ -5143,7 +5173,7 @@ function loadSettingsUI() {
 }
 
 function bindSettingsRecordFilters() {
-  ['rec-filter-type','rec-filter-action'].forEach(function(id) {
+  ['rec-filter-type','rec-filter-visit','rec-filter-action'].forEach(function(id) {
     var el = document.getElementById(id);
     if (!el || el.dataset.filterBound === 'true') return;
     el.addEventListener('change', renderSettingsRecords);
@@ -5155,8 +5185,7 @@ function renderSettingsRecords() {
   var el = document.getElementById('settings-records-list');
   if (!el) return;
   var countEl = document.getElementById('settings-records-count');
-  var typeFilter = (document.getElementById('rec-filter-type')||{}).value || '';
-  var actionFilter = (document.getElementById('rec-filter-action')||{}).value || '';
+  var filter = settingsRecordFilter();
   var allRecords = getRecords();
   // place_id가 같은 기록끼리 묶어둡니다. (신청/추천 → 모니터링으로 이어진 같은 장소를 찾기 위함)
   var byPlaceId = {};
@@ -5170,12 +5199,12 @@ function renderSettingsRecords() {
     var copy = Object.assign({}, r);
     copy.__recordIndex = idx;
     return copy;
-  }).filter(function(r) {
-    if (typeFilter && !typeMatches(r, typeFilter)) return false;
-    if (actionFilter && !actionMatches(r, actionFilter)) return false;
-    return true;
-  });
+  }).filter(filter.matches);
   if (countEl) countEl.textContent = '표시 중: ' + records.length + '건 / 전체 ' + allRecords.length + '건';
+  if (!records.length && allRecords.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon" aria-hidden="true">🔍</div>조건에 맞는 기록이 없어요. 검색어나 필터를 바꿔 보세요.</div>';
+    return;
+  }
   if (!records.length) {
     el.innerHTML = '<div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div>기록이 없어요. "최신 기록 다시 불러오기"를 눌러주세요.</div>';
     return;
@@ -5217,6 +5246,36 @@ function renderSettingsRecords() {
       + (currentAction ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + (normalizedType === 'monitor' ? '모니터링단 최종 판단: ' : '현재 상태: ') + escapeHtml(currentAction) + '</div>' : '')
       + (settingsSummaryText ? '<div style="font-size:12px;margin-bottom:8px;color:var(--text)">' + escapeHtml(settingsSummaryText) + '</div>' : '');
     div.innerHTML = header;
+
+    // 사진은 버튼을 눌렀을 때만 불러옵니다. (권한 확인은 loadPhotosByRecordId 안에서 합니다)
+    if (normalizedType === 'monitor' && r.id) {
+      var photoBtn = document.createElement('button');
+      photoBtn.type = 'button';
+      photoBtn.className = 'sec-btn';
+      photoBtn.style.cssText = 'width:100%;margin-top:0;font-size:13px;padding:7px 8px';
+      photoBtn.textContent = '사진 보기';
+      photoBtn.setAttribute('aria-label', name + ' 사진 보기');
+      photoBtn.setAttribute('aria-expanded', 'false');
+      var photoWrap = document.createElement('div');
+      photoWrap.className = 'photo-view-wrap';
+      photoWrap.setAttribute('role', 'status');
+      photoWrap.style.cssText = 'display:none;margin-top:8px';
+      (function(id, btn, wrap) {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          var open = wrap.style.display === 'none';
+          wrap.style.display = open ? 'block' : 'none';
+          btn.textContent = open ? '사진 접기' : '사진 보기';
+          btn.setAttribute('aria-label', name + (open ? ' 사진 접기' : ' 사진 보기'));
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (!open) return;
+          wrap.innerHTML = '<div style="font-size:13px;color:var(--text-muted)">사진 불러오는 중...</div>';
+          loadPhotosByRecordId(id, wrap);
+        });
+      })(r.id, photoBtn, photoWrap);
+      div.appendChild(photoBtn);
+      div.appendChild(photoWrap);
+    }
 
     // ── 같은 장소(place_id)에 다른 기록이 더 있으면 관리자에게 알려주고, 바로 확인할 수 있게 안내 ──
     if (managerUnlocked && r.place_id && byPlaceId[r.place_id] && byPlaceId[r.place_id].length > 1) {
@@ -5326,20 +5385,6 @@ function renderSettingsRecords() {
       deleteLocalRecord(r.__recordIndex, ts);
     });
     div.appendChild(delBtn);
-
-    // 사진 컨테이너: monitor 타입 + r.id 있을 때 항상 추가
-    // (권한 체크는 loadPhotosByRecordId 안에서 처리 - 렌더링 타이밍 문제 방지)
-    if (r.type === 'monitor' && r.id) {
-      var photoWrap = document.createElement('div');
-      photoWrap.className = 'photo-view-wrap';
-      photoWrap.dataset.recordId = r.id;
-      photoWrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid var(--border)';
-      photoWrap.innerHTML = '<div style="font-size:12px;color:var(--text-muted)">사진 불러오는 중...</div>';
-      div.appendChild(photoWrap);
-      (function(id, wrap) {
-        setTimeout(function() { loadPhotosByRecordId(id, wrap); }, 100);
-      })(r.id, photoWrap);
-    }
 
     el.appendChild(div);
   });
