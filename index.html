@@ -380,6 +380,20 @@
     #settings-records-list { max-height: 42vh; }
     #settings-journal-print-list { max-height: 38vh; }
   }
+  /* 활동일지 출력 목록: 왼쪽에 날짜·팀·상점, 오른쪽에 버튼 */
+  .journal-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .journal-row:last-child { border-bottom: none; }
+  .journal-row-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+  .journal-row-buttons { display: flex; gap: 6px; flex-shrink: 0; }
+  .journal-row-buttons .sec-btn { margin: 0; width: auto; font-size: 12px; padding: 8px 10px; white-space: nowrap; }
+  @media (max-width: 768px) {
+    .journal-row-buttons { flex-direction: column; gap: 4px; }
+    .journal-row-buttons .sec-btn { padding: 6px 10px; }
+  }
+  /* 목록 아래 가장자리: 잡아 끌면 목록 높이가 바뀜 */
+  .list-grip { height: 14px; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .list-grip::before { content: ''; width: 44px; height: 4px; border-radius: 2px; background: #b6bcc6; }
+  .list-grip:hover::before, .list-grip.dragging::before { background: var(--teal); }
 </style>
 
 </head>
@@ -1119,6 +1133,7 @@
       <div id="settings-records-list" class="settings-list-scroll" role="list" aria-label="기록 목록">
         <div class="empty-state"><div class="empty-icon" aria-hidden="true">📋</div>기록이 없어요. "최신 기록 다시 불러오기"를 눌러주세요.</div>
       </div>
+      <div class="list-grip" data-list="settings-records-list" aria-hidden="true" title="끌어서 목록 높이 바꾸기 (두 번 누르면 처음 크기)"></div>
     </div>
     <div class="card" id="settings-journal-print-card">
       <div class="card-title">활동일지 출력</div>
@@ -1129,6 +1144,7 @@
       <div id="settings-journal-print-list" class="settings-list-scroll" role="list" aria-label="활동일지 출력 목록">
         <div class="empty-state"><div class="empty-icon" aria-hidden="true">📝</div>담당자 로그인 후 활동일지 출력이 가능해요.</div>
       </div>
+      <div class="list-grip" data-list="settings-journal-print-list" aria-hidden="true" title="끌어서 목록 높이 바꾸기 (두 번 누르면 처음 크기)"></div>
     </div>
     <div class="card">
       <div class="card-title">데이터 연결 상태</div>
@@ -1151,7 +1167,7 @@
 // ── 비밀번호 설정 (변경 시 아래 숫자만 수정) ────────────
 // 비밀번호는 서버에서만 확인합니다. 서버 확인에 실패하면 열지 않습니다.
 // ───────────────────────────────────────────────────────
-const APP_VERSION = '2026-12-25.10';
+const APP_VERSION = '2026-12-25.12';
 let SCRIPT_URL = localStorage.getItem('scriptUrl') || 'https://script.google.com/macros/s/AKfycbxBQWn2adwedy94MWxF3NGjyEnnMHde4vm-6VRXP1PEVGr6mDKQbQm7RFG3vnmrcAQ4/exec';
 
 // ── Supabase 연결 (applications 테이블 전용) ──────────
@@ -4664,16 +4680,16 @@ function renderSettingsJournalPrints() {
   el.innerHTML = journals.map(function(j) {
     var relatedRecords = getRelatedRecordsForJournal(j);
     var storeText = getJournalStoreListText(j, relatedRecords);
-    return '<div class="journal-item" role="listitem">'
-      + '<div class="journal-item-header">'
-      + '<span class="journal-item-date"><span aria-hidden="true">📅</span> ' + escapeHtml(formatPrintDate(j.date || j.activity_date || '')) + '</span>'
-      + '<span class="journal-item-team"><span aria-hidden="true">👥</span> ' + escapeHtml(j.team || '팀 정보 없음') + '</span>'
-      + '</div>'
-      + '<div class="journal-item-stores"><span aria-hidden="true">🏪</span> ' + escapeHtml(storeText || '상점 정보 없음') + '</div>'
-      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'
-      + '<button type="button" class="sec-btn journal-edit-btn" data-journal-index="' + j.__journalIndex + '" style="margin:0;font-size:12px;padding:8px 10px"><span aria-hidden="true">✏️</span> 일지 수정</button>'
-      + '<button type="button" class="sec-btn primary print-journal-report-btn" data-journal-index="' + j.__journalIndex + '" style="margin:0;font-size:12px;padding:8px 10px"><span aria-hidden="true">📝</span> 활동일지 출력</button>'
-      + '</div>'
+    var date = formatPrintDate(j.date || j.activity_date || '');
+    var team = j.team || '팀 정보 없음';
+    // 화면낭독기에서 버튼만 훑어도 어느 일지인지 알 수 있게 날짜와 팀을 함께 읽어 줍니다.
+    var button = function(cls, label) {
+      return '<button type="button" class="sec-btn ' + cls + '" data-journal-index="' + j.__journalIndex + '" aria-label="' + escapeHtml(label + ', ' + date + ' ' + team) + '">' + label + '</button>';
+    };
+    return '<div class="journal-row" role="listitem">'
+      + '<div class="journal-row-text"><div><strong>' + escapeHtml(date) + '</strong> ' + escapeHtml(team) + '</div>'
+      + '<div>' + escapeHtml(storeText || '상점 정보 없음') + '</div></div>'
+      + '<div class="journal-row-buttons">' + button('journal-edit-btn', '일지 수정') + button('primary print-journal-report-btn', '활동일지 출력') + '</div>'
       + '</div>';
   }).join('');
 }
@@ -5239,6 +5255,42 @@ function findVisitReviews(records) {
     };
   }).filter(Boolean);
 }
+
+// ── 담당자 목록 높이 조절 ─────────────────────────────
+// 목록 아래 가장자리를 마우스나 손가락으로 끌면 높이가 바뀝니다. 정한 높이는 이 기기에 저장합니다.
+document.querySelectorAll('.list-grip').forEach(function(grip) {
+  var list = document.getElementById(grip.dataset.list);
+  var key = 'list_height_' + list.id;
+  var drag = null;
+  var saved = Number(localStorage.getItem(key));
+  if (saved) list.style.maxHeight = saved + 'px';
+  grip.addEventListener('pointerdown', function(e) {
+    if (e.button) return;
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('dragging');
+    drag = { y: e.pageY, height: list.offsetHeight, moved: false };
+  });
+  grip.addEventListener('pointermove', function(e) {
+    if (!drag) return;
+    if (Math.abs(e.pageY - drag.y) > 3) drag.moved = true;
+    if (!drag.moved) return;
+    // 내용보다 길게 늘려 빈칸이 생기지 않게 하고, 너무 작아지지도 않게 합니다.
+    var full = list.scrollHeight + list.offsetHeight - list.clientHeight;
+    list.style.maxHeight = Math.max(120, Math.min(full, drag.height + e.pageY - drag.y)) + 'px';
+  });
+  var finish = function() {
+    if (drag && drag.moved) localStorage.setItem(key, String(parseInt(list.style.maxHeight, 10)));
+    drag = null;
+    grip.classList.remove('dragging');
+  };
+  grip.addEventListener('pointerup', finish);
+  grip.addEventListener('pointercancel', finish);
+  grip.addEventListener('dblclick', function() {
+    localStorage.removeItem(key);
+    list.style.maxHeight = '';
+  });
+});
 
 function visitReviewCardHtml(v) {
   var cell = function(text) { return text ? escapeHtml(text) : '정보 없음'; };
